@@ -187,6 +187,34 @@ return [
         'OTHER'                 => 'Lain-lain',
     ],
 
+    // support tickets (App\Libraries\SupportNotices)
+    'support' => [
+        'opened' => [
+            'title'   => 'Tiket sokongan baharu {reference}',
+            'message' => '{business} membuka "{subject}". Sila semak.',
+        ],
+        'client_replied' => [
+            'title'   => 'Balasan pada {reference}',
+            'message' => '{business} membalas pada "{subject}".',
+        ],
+        'assigned' => [
+            'title'   => 'Ditugaskan kepada anda: {reference}',
+            'message' => '"{subject}" daripada {business} kini di bawah kendalian anda.',
+        ],
+        'transferred' => [
+            'title'   => 'Tiket dipindahkan ke pasukan anda: {reference}',
+            'message' => '"{subject}" daripada {business} telah dipindahkan ke jabatan anda.',
+        ],
+        'replied' => [
+            'title'   => 'Otternova membalas: {reference}',
+            'message' => 'Sokongan Otternova membalas pada "{subject}".',
+        ],
+        'resolved' => [
+            'title'   => 'Tiket sokongan selesai: {reference}',
+            'message' => 'Sokongan Otternova menanda "{subject}" sebagai selesai. Balas jika anda masih memerlukan bantuan.',
+        ],
+    ],
+
     'invalidRequest' => 'Permintaan tidak dapat dibaca. Sila muat semula halaman dan cuba lagi.',
     'invalidStatus'  => 'Sila pilih belum dibaca atau telah dibaca.',
     'notFound'       => 'Pemberitahuan ini tidak ditemui.',

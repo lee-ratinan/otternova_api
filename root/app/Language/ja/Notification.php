@@ -187,6 +187,34 @@ return [
         'OTHER'                 => 'その他',
     ],
 
+    // support tickets (App\Libraries\SupportNotices)
+    'support' => [
+        'opened' => [
+            'title'   => '新しいサポートチケット {reference}',
+            'message' => '{business}が「{subject}」を作成しました。ご確認ください。',
+        ],
+        'client_replied' => [
+            'title'   => '{reference}に返信がありました',
+            'message' => '{business}が「{subject}」に返信しました。',
+        ],
+        'assigned' => [
+            'title'   => 'あなたに割り当てられました: {reference}',
+            'message' => '{business}の「{subject}」の担当になりました。',
+        ],
+        'transferred' => [
+            'title'   => 'チケットがあなたのチームに移動されました: {reference}',
+            'message' => '{business}の「{subject}」があなたの部署に移動されました。',
+        ],
+        'replied' => [
+            'title'   => 'Otternovaから返信: {reference}',
+            'message' => 'Otternovaサポートが「{subject}」に返信しました。',
+        ],
+        'resolved' => [
+            'title'   => 'サポートチケットが解決済みになりました: {reference}',
+            'message' => 'Otternovaサポートが「{subject}」を解決済みにしました。まだお困りの場合は返信してください。',
+        ],
+    ],
+
     'invalidRequest' => 'リクエストを読み取れませんでした。ページを再読み込みして、もう一度お試しください。',
     'invalidStatus'  => '未読または既読を選択してください。',
     'notFound'       => 'この通知が見つかりませんでした。',

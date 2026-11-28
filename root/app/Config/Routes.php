@@ -197,6 +197,20 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('resolve', 'ReportAdmin::resolve');
     });
 
+    // Admin app's support queue: the departments of Config\SupportTicket::$routing; the Executive Office and Client
+    // Experience see every ticket, the others their own and the ones assigned to them. See App\Controllers\SupportAdmin
+    $routes->group('staff/support', ['filter' => ['jwt:S', 'department:EXE,CXD,FIN,ENG']], static function (RouteCollection $routes) {
+        $routes->post('tickets', 'SupportAdmin::list');
+        $routes->post('counts', 'SupportAdmin::counts');
+        $routes->post('ticket', 'SupportAdmin::show');
+        $routes->post('ticket/reply', 'SupportAdmin::reply');
+        $routes->post('ticket/note', 'SupportAdmin::note');
+        $routes->post('ticket/status', 'SupportAdmin::setStatus');
+        $routes->post('ticket/priority', 'SupportAdmin::setPriority');
+        $routes->post('ticket/assign', 'SupportAdmin::assign');
+        $routes->post('ticket/transfer', 'SupportAdmin::transfer');
+    });
+
     // Admin app's view of every subscription and payment: Executive Office and Finance only; see App\Controllers\SubscriptionAdmin
     $routes->group('staff/subscriptions', ['filter' => ['jwt:S', 'department:EXE,FIN']], static function (RouteCollection $routes) {
         $routes->post('list', 'SubscriptionAdmin::list');
@@ -331,6 +345,14 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('message/comment', 'Messages::addComment');
         $routes->post('message/comment/delete', 'Messages::deleteComment');
         $routes->post('message/reply', 'Messages::reply');
+        // the support tickets of a business to Otternova: any of its active clients, who all see every ticket of the
+        // business; see App\Controllers\SupportTickets
+        $routes->post('support/tickets', 'SupportTickets::list');
+        $routes->post('support/waiting-count', 'SupportTickets::waitingCount');
+        $routes->post('support/ticket', 'SupportTickets::show');
+        $routes->post('support/ticket/create', 'SupportTickets::create');
+        $routes->post('support/ticket/reply', 'SupportTickets::reply');
+        $routes->post('support/ticket/resolve', 'SupportTickets::resolve');
         // the stores of a business: its active owners and managers only; see App\Controllers\Stores
         $routes->post('stores', 'Stores::list');
         $routes->post('store/create', 'Stores::create');

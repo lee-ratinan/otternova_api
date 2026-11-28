@@ -187,6 +187,34 @@ return [
         'OTHER'                 => '其他',
     ],
 
+    // support tickets (App\Libraries\SupportNotices)
+    'support' => [
+        'opened' => [
+            'title'   => '新的支持工单 {reference}',
+            'message' => '{business} 提交了“{subject}”，请查看。',
+        ],
+        'client_replied' => [
+            'title'   => '{reference} 有新回复',
+            'message' => '{business} 回复了“{subject}”。',
+        ],
+        'assigned' => [
+            'title'   => '已分配给您：{reference}',
+            'message' => '{business} 的“{subject}”现由您处理。',
+        ],
+        'transferred' => [
+            'title'   => '工单已转到您的团队：{reference}',
+            'message' => '{business} 的“{subject}”已转到您的部门。',
+        ],
+        'replied' => [
+            'title'   => 'Otternova 已回复：{reference}',
+            'message' => 'Otternova 支持团队回复了“{subject}”。',
+        ],
+        'resolved' => [
+            'title'   => '支持工单已解决：{reference}',
+            'message' => 'Otternova 支持团队已将“{subject}”标记为已解决。如仍需帮助，请回复。',
+        ],
+    ],
+
     'invalidRequest' => '无法读取请求。请重新加载页面后再试。',
     'invalidStatus'  => '请选择未读或已读。',
     'notFound'       => '找不到此通知。',

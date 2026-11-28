@@ -187,6 +187,34 @@ return [
         'OTHER'                 => 'Other',
     ],
 
+    // support tickets (App\Libraries\SupportNotices)
+    'support' => [
+        'opened' => [
+            'title'   => 'New support ticket {reference}',
+            'message' => '{business} opened "{subject}". Please take a look.',
+        ],
+        'client_replied' => [
+            'title'   => 'Reply on {reference}',
+            'message' => '{business} replied on "{subject}".',
+        ],
+        'assigned' => [
+            'title'   => 'Assigned to you: {reference}',
+            'message' => '"{subject}" from {business} is now yours to handle.',
+        ],
+        'transferred' => [
+            'title'   => 'Support ticket moved to your team: {reference}',
+            'message' => '"{subject}" from {business} was moved to your department.',
+        ],
+        'replied' => [
+            'title'   => 'Otternova replied: {reference}',
+            'message' => 'Otternova Support replied on "{subject}".',
+        ],
+        'resolved' => [
+            'title'   => 'Support ticket resolved: {reference}',
+            'message' => 'Otternova Support marked "{subject}" as resolved. Reply to it if you still need help.',
+        ],
+    ],
+
     'invalidRequest' => 'The request could not be read. Please reload the page and try again.',
     'invalidStatus'  => 'Please choose unread or read.',
     'notFound'       => 'This notification could not be found.',

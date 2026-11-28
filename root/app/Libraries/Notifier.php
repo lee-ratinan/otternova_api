@@ -55,6 +55,14 @@ class Notifier
 
     public const REPORT_SUBMITTED = 'report.submitted'; // to EXE and CXD: a mart visitor reported a business or its product or service
 
+    // support tickets (SupportTicketModel): the staff's in otternova_admin, the client's in otternova_client
+    public const SUPPORT_OPENED         = 'support.opened';         // to the ticket's departments: a new ticket
+    public const SUPPORT_CLIENT_REPLIED = 'support.client_replied'; // to the assignee, or the ticket's departments
+    public const SUPPORT_ASSIGNED       = 'support.assigned';       // to the staff member it was assigned to
+    public const SUPPORT_TRANSFERRED    = 'support.transferred';    // to the department it was moved to
+    public const SUPPORT_REPLIED        = 'support.replied';        // to the business's people on the ticket: Otternova replied
+    public const SUPPORT_RESOLVED       = 'support.resolved';       // to them: Otternova resolved or closed it
+
     /**
      * Every event type, with its Bootstrap icon and tone. The tone is info, success, warning or danger, the
      * notification-icon classes of the apps' templates.
@@ -89,6 +97,12 @@ class Notifier
         self::MODERATION_UNBLOCKED   => ['icon' => 'bi-check-circle', 'tone' => 'success'],
         self::MODERATION_REMOVED     => ['icon' => 'bi-trash', 'tone' => 'danger'],
         self::REPORT_SUBMITTED       => ['icon' => 'bi-flag', 'tone' => 'warning'],
+        self::SUPPORT_OPENED         => ['icon' => 'bi-life-preserver', 'tone' => 'warning'],
+        self::SUPPORT_CLIENT_REPLIED => ['icon' => 'bi-chat-left-text', 'tone' => 'info'],
+        self::SUPPORT_ASSIGNED       => ['icon' => 'bi-person-check', 'tone' => 'info'],
+        self::SUPPORT_TRANSFERRED    => ['icon' => 'bi-arrow-left-right', 'tone' => 'warning'],
+        self::SUPPORT_REPLIED        => ['icon' => 'bi-chat-left-dots', 'tone' => 'info'],
+        self::SUPPORT_RESOLVED       => ['icon' => 'bi-check-circle', 'tone' => 'success'],
     ];
 
     /** Shown for an event_type no longer in EVENTS */

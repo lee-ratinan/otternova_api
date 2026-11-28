@@ -187,6 +187,34 @@ return [
         'OTHER'                 => 'อื่น ๆ',
     ],
 
+    // support tickets (App\Libraries\SupportNotices)
+    'support' => [
+        'opened' => [
+            'title'   => 'คำขอความช่วยเหลือใหม่ {reference}',
+            'message' => '{business} เปิดคำขอ "{subject}" กรุณาตรวจสอบ',
+        ],
+        'client_replied' => [
+            'title'   => 'มีการตอบกลับใน {reference}',
+            'message' => '{business} ตอบกลับใน "{subject}"',
+        ],
+        'assigned' => [
+            'title'   => 'มอบหมายให้คุณ: {reference}',
+            'message' => '"{subject}" จาก {business} อยู่ในความดูแลของคุณแล้ว',
+        ],
+        'transferred' => [
+            'title'   => 'คำขอถูกย้ายมาที่ทีมของคุณ: {reference}',
+            'message' => '"{subject}" จาก {business} ถูกย้ายมาที่แผนกของคุณ',
+        ],
+        'replied' => [
+            'title'   => 'Otternova ตอบกลับแล้ว: {reference}',
+            'message' => 'ฝ่ายช่วยเหลือของ Otternova ตอบกลับใน "{subject}"',
+        ],
+        'resolved' => [
+            'title'   => 'คำขอได้รับการแก้ไขแล้ว: {reference}',
+            'message' => 'ฝ่ายช่วยเหลือของ Otternova ทำเครื่องหมายว่า "{subject}" แก้ไขแล้ว หากยังต้องการความช่วยเหลือ กรุณาตอบกลับ',
+        ],
+    ],
+
     'invalidRequest' => 'ไม่สามารถอ่านคำขอได้ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง',
     'invalidStatus'  => 'กรุณาเลือก ยังไม่อ่าน หรือ อ่านแล้ว',
     'notFound'       => 'ไม่พบการแจ้งเตือนนี้',
