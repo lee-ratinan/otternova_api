@@ -34,4 +34,12 @@ return [
     'stepPair'      => '請同時輸入遞增單位及其額外費用，或兩者都留空。',
     'stepSize'      => '遞增單位必須大於 0。',
     'ratesRequired' => '由於運費的計算方式已變更，請重新輸入運費級距。',
+    'invalidAreas'      => '請以清單形式傳送配送區域。',
+    'invalidArea'       => '請以物件形式傳送每個配送區域。',
+    'tooManyAreas'      => '每種配送方式最多可設定 {0} 個配送區域。',
+    'areaDomesticOnly'  => '目前僅支援在商家所在國家/地區內配送。',
+    'invalidSubdivision'=> '請從清單中選擇省份。',
+    'areaTwice'         => '此配送區域已在清單中。',
+    'areaWholeCountry'  => '已整體配送的國家/地區不能再另外列出其省份。',
+    'areasNotForType'   => '只有宅配可以限定配送區域。',
 ];

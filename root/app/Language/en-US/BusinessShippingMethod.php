@@ -34,4 +34,12 @@ return [
     'stepPair'      => 'Please enter both the step and its extra fee, or neither.',
     'stepSize'      => 'The step must be more than 0.',
     'ratesRequired' => 'Please enter the fee brackets again, as the fee is now worked out differently.',
+    'invalidAreas'      => 'Please send the delivery areas as a list.',
+    'invalidArea'       => 'Please send each delivery area as an object.',
+    'tooManyAreas'      => 'A shipping method can have at most {0} delivery areas.',
+    'areaDomesticOnly'  => 'For now, delivery is only available within the country of the business.',
+    'invalidSubdivision'=> 'Please choose a province from the list.',
+    'areaTwice'         => 'This delivery area is already in the list.',
+    'areaWholeCountry'  => 'A country delivered to as a whole cannot also have its provinces listed.',
+    'areasNotForType'   => 'Only home delivery can be limited to delivery areas.',
 ];

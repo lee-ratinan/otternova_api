@@ -34,4 +34,12 @@ return [
     'stepPair'      => 'Silakan masukkan kelipatan beserta biaya tambahannya, atau kosongkan keduanya.',
     'stepSize'      => 'Kelipatan harus lebih dari 0.',
     'ratesRequired' => 'Silakan masukkan kembali rentang biaya, karena cara perhitungan biaya kini berbeda.',
+    'invalidAreas'      => 'Silakan kirim area pengiriman sebagai daftar.',
+    'invalidArea'       => 'Silakan kirim setiap area pengiriman sebagai objek.',
+    'tooManyAreas'      => 'Metode pengiriman dapat memiliki paling banyak {0} area pengiriman.',
+    'areaDomesticOnly'  => 'Untuk saat ini pengiriman hanya tersedia di dalam negara bisnis.',
+    'invalidSubdivision'=> 'Silakan pilih provinsi dari daftar.',
+    'areaTwice'         => 'Area pengiriman ini sudah ada di daftar.',
+    'areaWholeCountry'  => 'Negara yang dikirimi secara keseluruhan tidak dapat juga mencantumkan provinsinya.',
+    'areasNotForType'   => 'Hanya pengiriman ke rumah yang dapat dibatasi area pengirimannya.',
 ];

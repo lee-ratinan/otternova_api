@@ -12,7 +12,9 @@ use Throwable;
  * (store_id NULL) or at one, with their names and descriptions in other languages in
  * business_shipping_method_translation, and their fee brackets in business_shipping_rate (see
  * CreateBusinessShippingMethodTables for how a fee is worked out). rateErrors() checks the brackets, as the database
- * cannot; they are always written as a whole, replacing the stored ones.
+ * cannot; they are always written as a whole, replacing the stored ones. A home delivery method's areas, where it
+ * delivers to, are in business_shipping_area (see CreateBusinessShippingAreaTable), checked by areasIn() and written
+ * the same way.
  *
  * Names: as with BusinessPaymentMethodModel, a store's customers see the business-wide methods and the store's own
  * together, so a business-wide method's name is unique within the business, a store's within its store and the
@@ -26,6 +28,16 @@ class BusinessShippingMethodModel extends Model
 
     public const TRANSLATION_TABLE = 'business_shipping_method_translation';
     public const RATE_TABLE        = 'business_shipping_rate';
+    public const AREA_TABLE        = 'business_shipping_area';
+
+    /** The method_type that may have areas: home delivery */
+    public const AREA_TYPE = 'H';
+
+    /** Areas only in the business's own country; false lets a home delivery method deliver abroad */
+    public const DOMESTIC_ONLY = true;
+
+    /** The most areas a method may have */
+    public const AREAS_MAX = 500;
 
     /** Columns of TRANSLATION_TABLE, the name (which a language cannot do without) first */
     public const TRANSLATED_FIELDS = ['method_name', 'description'];
@@ -209,6 +221,120 @@ class BusinessShippingMethodModel extends Model
     }
 
     /**
+     * The areas of the request, checked: each {country_code, subdivision_code}, country_code defaulting to the
+     * business's; subdivision_code null for the whole country, else one of listSupportedSubdivisions(country_code).
+     * While DOMESTIC_ONLY, the country must be the business's. No area twice, and no province of a country that is
+     * there whole. An empty list: anywhere in the business's country.
+     * @param mixed  $in          The value of "areas" in the body
+     * @param string $countryCode The business's
+     * @return array{0: list<array{country_code: string, subdivision_code: string|null}>|null, 1: array<string, string>}
+     *               [the areas by country_code then subdivision_code, field => error]; null when $in is not a list
+     */
+    public static function areasIn(mixed $in, string $countryCode): array
+    {
+        if (! is_array($in) || ! array_is_list($in)) {
+            return [null, ['areas' => lang('BusinessShippingMethod.invalidAreas')]];
+        }
+        if (count($in) > self::AREAS_MAX) {
+            return [[], ['areas' => lang('BusinessShippingMethod.tooManyAreas', [self::AREAS_MAX])]];
+        }
+        helper('list');
+        $areas  = [];
+        $errors = [];
+        $seen   = [];
+        foreach ($in as $i => $areaIn) {
+            $key = 'areas.' . $i;
+            if (! is_array($areaIn) || ($areaIn !== [] && array_is_list($areaIn))) {
+                $errors[$key] = lang('BusinessShippingMethod.invalidArea');
+
+                continue;
+            }
+            $country     = $areaIn['country_code'] ?? $countryCode;
+            $subdivision = $areaIn['subdivision_code'] ?? null;
+            $country     = is_string($country) ? strtoupper(trim($country)) : '';
+            $subdivision = is_string($subdivision) ? strtoupper(trim($subdivision)) : ($subdivision === null ? '' : false);
+            if ($country === '' || (self::DOMESTIC_ONLY && $country !== strtoupper($countryCode))) {
+                $errors[$key . '.country_code'] = lang('BusinessShippingMethod.areaDomesticOnly');
+
+                continue;
+            }
+            if ($subdivision === false || ($subdivision !== '' && ! array_key_exists($subdivision, listSupportedSubdivisions($country)))) {
+                $errors[$key . '.subdivision_code'] = lang('BusinessShippingMethod.invalidSubdivision');
+
+                continue;
+            }
+            $subdivision = $subdivision === '' ? null : $subdivision;
+            $id          = $country . '/' . ($subdivision ?? '');
+            if (isset($seen[$id])) {
+                $errors[$key] = lang('BusinessShippingMethod.areaTwice');
+
+                continue;
+            }
+            $seen[$id] = true;
+            $areas[]   = ['country_code' => $country, 'subdivision_code' => $subdivision];
+        }
+        foreach ($areas as $area) {
+            if ($area['subdivision_code'] !== null && isset($seen[$area['country_code'] . '/'])) {
+                $errors['areas'] = lang('BusinessShippingMethod.areaWholeCountry');
+                break;
+            }
+        }
+        usort($areas, static fn (array $a, array $b) => [$a['country_code'], $a['subdivision_code'] ?? ''] <=> [$b['country_code'], $b['subdivision_code'] ?? '']);
+
+        return [$areas, $errors];
+    }
+
+    /**
+     * Whether a method with these areas delivers to the address: anywhere in $businessCountry when it has none; else
+     * to a country there whole, or to a province of it that is there
+     * @param list<array{country_code: string, subdivision_code: string|null}> $areas
+     * @param string      $businessCountry
+     * @param string      $country     The address's
+     * @param string|null $subdivision The address's; null or '' when the customer gave none
+     * @return bool
+     */
+    public static function deliversTo(array $areas, string $businessCountry, string $country, ?string $subdivision): bool
+    {
+        $country = strtoupper($country);
+        if ($areas === []) {
+            return $country === strtoupper($businessCountry);
+        }
+        $subdivision = strtoupper((string) $subdivision);
+        foreach ($areas as $area) {
+            if ($area['country_code'] === $country && ($area['subdivision_code'] === null || $area['subdivision_code'] === $subdivision)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The areas of methods, by country_code then subdivision_code
+     * @param list<int> $methodIds
+     * @return array<int, list<array{country_code: string, subdivision_code: string|null}>> shipping_method_id => areas
+     */
+    public function areasOf(array $methodIds): array
+    {
+        if ($methodIds === []) {
+            return [];
+        }
+        $rows = $this->db->table(self::AREA_TABLE)
+            ->select('shipping_method_id, country_code, subdivision_code')
+            ->whereIn('shipping_method_id', $methodIds)
+            ->get()->getResultArray();
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row['shipping_method_id']][] = ['country_code' => $row['country_code'], 'subdivision_code' => $row['subdivision_code']];
+        }
+        foreach ($out as &$areas) {
+            usort($areas, static fn (array $a, array $b) => [$a['country_code'], $a['subdivision_code'] ?? ''] <=> [$b['country_code'], $b['subdivision_code'] ?? '']);
+        }
+
+        return $out;
+    }
+
+    /**
      * The shipping methods of a business, by sort_order and name, with their brackets (by range_from) and their names
      * and descriptions in other languages. The ids stay inside; a method goes out by its public_id, its store by
      * store_public_id (null for every store). Amounts and grams are strings with 2 decimals, as DECIMAL(19,2) has them.
@@ -232,6 +358,7 @@ class BusinessShippingMethodModel extends Model
         $ids          = array_map('intval', array_column($rows, 'id'));
         $translations = $this->translationsOf(self::TRANSLATION_TABLE, 'shipping_method_id', $ids, self::TRANSLATED_FIELDS);
         $rates        = $this->ratesOf($ids);
+        $areas        = $this->areasOf($ids);
 
         return array_map(static fn (array $row) => [
             'public_id'        => $row['public_id'],
@@ -246,6 +373,7 @@ class BusinessShippingMethodModel extends Model
             'is_active'        => $row['is_active'],
             'sort_order'       => (int) $row['sort_order'],
             'rates'            => $rates[(int) $row['id']] ?? [],
+            'areas'            => $areas[(int) $row['id']] ?? [],
             'translations'     => $translations[(int) $row['id']] ?? [],
         ], $rows);
     }
@@ -316,13 +444,14 @@ class BusinessShippingMethodModel extends Model
      * @param int   $actorId auth_master.id of whoever creates it
      * @param array $rates   From ratesIn(), checked
      * @param array $names   language_code => [column of TRANSLATED_FIELDS => text], from TranslationInputTrait
+     * @param array $areas   From areasIn(), checked; none for a method that is not AREA_TYPE
      * @return string|null The new method's public_id, or null when the name is taken; nothing is written then
      * @throws Throwable When a write fails; nothing is written then
      */
-    public function createWithRates(array $method, int $actorId, array $rates = [], array $names = []): ?string
+    public function createWithRates(array $method, int $actorId, array $rates = [], array $names = [], array $areas = []): ?string
     {
         $log      = new ActivityLog();
-        $publicId = $this->withPublicId(fn (string $publicId) => $this->inTransaction(function () use ($method, $actorId, $rates, $names, $log, $publicId) {
+        $publicId = $this->withPublicId(fn (string $publicId) => $this->inTransaction(function () use ($method, $actorId, $rates, $names, $areas, $log, $publicId) {
             $this->lockBusiness((int) $method['business_id']);
             if ($this->nameTaken((int) $method['business_id'], $method['store_id'], $method['method_name'])) {
                 return false;
@@ -332,6 +461,7 @@ class BusinessShippingMethodModel extends Model
             $id = (int) $this->db->insertID();
             $log->inserted($actorId, 'Created shipping method ' . $publicId . ' of business ' . $method['business_id'], $this->table, $id, $method);
             $this->writeRates($id, $publicId, [], $rates, $actorId, $log);
+            $this->writeAreas($id, $publicId, [], $areas, $actorId, $log);
             $this->writeTranslations(self::TRANSLATION_TABLE, 'shipping_method_id', $id, 'shipping method ' . $publicId, [], $names, $actorId, $log);
 
             return $publicId;
@@ -349,11 +479,12 @@ class BusinessShippingMethodModel extends Model
      * @param array|null $rates   From ratesIn(), replacing the stored brackets; null leaves them as they are
      * @param array|null $names   language_code => [column => text]; a language left out loses its translation.
      *                            Null leaves them as they are
+     * @param array|null $areas   From areasIn(), replacing the stored areas; null leaves them as they are
      * @return bool False when the name is taken; nothing is written then
      * @throws InvalidArgumentException When $method changes a column of FIXED_FIELDS
      * @throws Throwable When a write fails; nothing is written then
      */
-    public function updateWithRates(array $stored, array $method, int $actorId, ?array $rates = null, ?array $names = null): bool
+    public function updateWithRates(array $stored, array $method, int $actorId, ?array $rates = null, ?array $names = null, ?array $areas = null): bool
     {
         $changes = ActivityLog::changes($stored, $method);
         $fixed   = array_intersect(array_keys($changes), self::FIXED_FIELDS);
@@ -363,7 +494,7 @@ class BusinessShippingMethodModel extends Model
         $id  = (int) $stored['id'];
         $log = new ActivityLog();
 
-        return $this->inTransaction(function () use ($stored, $method, $id, $changes, $actorId, $rates, $names, $log) {
+        return $this->inTransaction(function () use ($stored, $method, $id, $changes, $actorId, $rates, $names, $areas, $log) {
             $this->lockBusiness((int) $stored['business_id']);
             $storeId = array_key_exists('store_id', $method) ? $method['store_id'] : $stored['store_id'];
             $storeId = $storeId === null ? null : (int) $storeId;
@@ -376,6 +507,9 @@ class BusinessShippingMethodModel extends Model
             }
             if ($rates !== null) {
                 $this->writeRates($id, $stored['public_id'], $this->ratesOf([$id])[$id] ?? [], $rates, $actorId, $log);
+            }
+            if ($areas !== null) {
+                $this->writeAreas($id, $stored['public_id'], $this->areasOf([$id])[$id] ?? [], $areas, $actorId, $log);
             }
             if ($names !== null) {
                 $this->writeTranslations(self::TRANSLATION_TABLE, 'shipping_method_id', $id, 'shipping method ' . $stored['public_id'], $this->translationsOfMethod($id), $names, $actorId, $log, true);
@@ -410,6 +544,32 @@ class BusinessShippingMethodModel extends Model
             $row = ['shipping_method_id' => $methodId] + $rate;
             $this->db->table(self::RATE_TABLE)->insert($row);
             $log->inserted($actorId, 'Added a fee bracket to shipping method ' . $publicId, self::RATE_TABLE, (int) $this->db->insertID(), $row);
+        }
+    }
+
+    /**
+     * Replace a method's areas with $new, unless they are the same as $stored; each area deleted and inserted is logged
+     * @param int         $methodId
+     * @param string      $publicId
+     * @param list<array> $stored From areasOf()
+     * @param list<array> $new    From areasIn()
+     * @param int         $actorId
+     * @param ActivityLog $log
+     * @return void
+     */
+    private function writeAreas(int $methodId, string $publicId, array $stored, array $new, int $actorId, ActivityLog $log): void
+    {
+        if ($stored === $new) {
+            return;
+        }
+        foreach ($this->db->table(self::AREA_TABLE)->where('shipping_method_id', $methodId)->get()->getResultArray() as $row) {
+            $log->deleted($actorId, 'Deleted a delivery area of shipping method ' . $publicId, self::AREA_TABLE, (int) $row['id'], $row);
+        }
+        $this->db->table(self::AREA_TABLE)->where('shipping_method_id', $methodId)->delete();
+        foreach ($new as $area) {
+            $row = ['shipping_method_id' => $methodId] + $area;
+            $this->db->table(self::AREA_TABLE)->insert($row);
+            $log->inserted($actorId, 'Added a delivery area to shipping method ' . $publicId, self::AREA_TABLE, (int) $this->db->insertID(), $row);
         }
     }
 

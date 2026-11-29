@@ -34,4 +34,12 @@ return [
     'stepPair'      => '请同时输入递增单位及其额外费用，或两者都留空。',
     'stepSize'      => '递增单位必须大于 0。',
     'ratesRequired' => '由于运费的计算方式已更改，请重新输入运费区间。',
+    'invalidAreas'      => '请以列表形式发送配送区域。',
+    'invalidArea'       => '请以对象形式发送每个配送区域。',
+    'tooManyAreas'      => '每种配送方式最多可设置 {0} 个配送区域。',
+    'areaDomesticOnly'  => '目前仅支持在商家所在国家/地区内配送。',
+    'invalidSubdivision'=> '请从列表中选择省份。',
+    'areaTwice'         => '此配送区域已在列表中。',
+    'areaWholeCountry'  => '已整体配送的国家/地区不能再单独列出其省份。',
+    'areasNotForType'   => '只有送货上门可以限定配送区域。',
 ];

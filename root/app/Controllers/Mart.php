@@ -510,8 +510,10 @@ class Mart extends BaseController
     }
 
     /**
-     * POST /mart/quote, JSON { business_slug, lang, lines: [cart line], shipping, pickup_store, discount, payment }
-     * What the cart costs now and what may be chosen for it: MartOrderModel::quote(). A line that cannot be had as the
+     * POST /mart/quote, JSON { business_slug, lang, lines: [cart line], shipping, pickup_store, discount, payment,
+     * subdivision_code }
+     * What the cart costs now and what may be chosen for it: MartOrderModel::quote(). subdivision_code, optional, is the
+     * province delivered to: a home delivery limited to other provinces comes unavailable (area). A line that cannot be had as the
      * cart has it any more comes with its problem, {code: not_found | out_of_stock | only_left | slot_taken |
      * session_gone | seats_left, available}; the mart checks the whole cart with this as the checkout starts.
      * 422 when the request is not well formed, errors by field.

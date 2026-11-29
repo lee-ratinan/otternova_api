@@ -33,9 +33,10 @@ class ShippingMethods extends BaseController
      * The shipping methods of that business by sort_order and name, or with store_public_id those offered at that
      * store (the business-wide ones and its own). For each: public_id, store_public_id (null for every store),
      * method_type, method_name, description, fee_basis, free_over_amount, eta_days_min, eta_days_max, is_active,
-     * sort_order, rates (by range_from: {range_from, range_to, fee_amount, step_size, step_fee}) and translations
+     * sort_order, rates (by range_from: {range_from, range_to, fee_amount, step_size, step_fee}), areas (where a home
+     * delivery method delivers: {country_code, subdivision_code}; none = anywhere in the business's country) and translations
      * (language_code => {method_name, description}). Amounts and grams are strings with 2 decimals.
-     * With "options", what create and edit take: method_types, fee_bases and rates_max.
+     * With "options", what create and edit take: method_types, fee_bases, rates_max, areas_max and domestic_only.
      * @return ResponseInterface
      */
     public function list(): ResponseInterface
@@ -67,9 +68,11 @@ class ShippingMethods extends BaseController
         return ApiResponse::success([
             'shipping_methods' => $rows,
             'options'          => [
-                'method_types' => BusinessShippingMethodModel::METHOD_TYPES,
-                'fee_bases'    => BusinessShippingMethodModel::FEE_BASES,
-                'rates_max'    => BusinessShippingMethodModel::RATES_MAX,
+                'method_types'  => BusinessShippingMethodModel::METHOD_TYPES,
+                'fee_bases'     => BusinessShippingMethodModel::FEE_BASES,
+                'rates_max'     => BusinessShippingMethodModel::RATES_MAX,
+                'areas_max'     => BusinessShippingMethodModel::AREAS_MAX,
+                'domestic_only' => BusinessShippingMethodModel::DOMESTIC_ONLY,
             ],
         ]);
     }
@@ -77,14 +80,17 @@ class ShippingMethods extends BaseController
     /**
      * POST /client/shipping-method/create { business_slug, shipping_method: {store_public_id, method_type,
      * method_name, description, fee_basis, free_over_amount, eta_days_min, eta_days_max, is_active, sort_order},
-     * rates: [{range_from, range_to, fee_amount, step_size, step_fee}], translations: {language_code: {method_name,
-     * description}} }
+     * rates: [{range_from, range_to, fee_amount, step_size, step_fee}], areas: [{country_code, subdivision_code}],
+     * translations: {language_code: {method_name, description}} }
      * Creates a shipping method of that business. store_public_id left out or null: offered at every store.
      * method_type H (home delivery), L (locker or pickup point) or S (store pickup); fee_basis P (subtotal, the
      * default) or W (weight in grams); free_over_amount null (never free by amount) or an amount; eta_days 0 to 255,
      * min no more than max; is_active Y (the default) or N; sort_order 0 to 255 (0).
      * "rates" is optional (none: free); range_from defaults to 0, range_to null is no upper bound, step_size and
-     * step_fee go together, and the brackets may not overlap. "translations" is optional; each key must be a
+     * step_fee go together, and the brackets may not overlap. "areas" is optional, for home delivery (H) only: none
+     * delivers anywhere in the business's country; else only to them, each a province (subdivision_code) of the
+     * business's country, or the whole country (subdivision_code null); other countries are not taken yet.
+     * "translations" is optional; each key must be a
      * language of listLanguages(), and a language with a description needs its method_name too.
      * @return ResponseInterface
      */
@@ -94,9 +100,10 @@ class ShippingMethods extends BaseController
     }
 
     /**
-     * POST /client/shipping-method/edit { public_id, shipping_method: {...}, rates: [...], translations: {...} }
+     * POST /client/shipping-method/edit { public_id, shipping_method: {...}, rates: [...], areas: [...], translations: {...} }
      * Updates the shipping method with that public_id. A field left out of "shipping_method" keeps its value.
-     * "rates" and "translations", when given, replace them all; left out, they stay as they are. A change of fee_basis
+     * "rates", "areas" and "translations", when given, replace them all; a method changed to a type other than H
+     * loses its areas. left out, they stay as they are. A change of fee_basis
      * needs "rates", as the stored brackets are in the old unit.
      * @return ResponseInterface
      */
@@ -119,6 +126,7 @@ class ShippingMethods extends BaseController
         }
         $in             = $input['shipping_method'] ?? [];
         $ratesIn        = array_key_exists('rates', $input) ? $input['rates'] : ($edit ? null : []);
+        $areasIn        = array_key_exists('areas', $input) ? $input['areas'] : ($edit ? null : []);
         $translationsIn = $input['translations'] ?? ($edit ? null : []);
         if (! is_array($in) || ($in !== [] && array_is_list($in))) {
             return ApiResponse::error(lang('ShippingMethod.invalidRequest'), 422);
@@ -133,7 +141,7 @@ class ShippingMethods extends BaseController
             }
             try {
                 $stored   = $methods->findByPublicId($publicId);
-                $business = $stored === null ? null : model(BusinessMasterModel::class)->select('id')->find((int) $stored['business_id']);
+                $business = $stored === null ? null : model(BusinessMasterModel::class)->select('id, country_code')->find((int) $stored['business_id']);
             } catch (Throwable $e) {
                 log_message('error', $endpoint . ': {message}', ['message' => $e->getMessage()]);
 
@@ -172,6 +180,17 @@ class ShippingMethods extends BaseController
             $errors += $rateErrors;
         } elseif ($stored !== null && $stored['fee_basis'] !== $method['fee_basis']) {
             $errors['rates'] = lang('BusinessShippingMethod.ratesRequired');
+        }
+
+        $areas = null;
+        if ($method['method_type'] !== BusinessShippingMethodModel::AREA_TYPE) {
+            if (is_array($areasIn) && $areasIn !== []) {
+                $errors['areas'] = lang('BusinessShippingMethod.areasNotForType');
+            }
+            $areas = []; // only home delivery has areas
+        } elseif ($areasIn !== null) {
+            [$areas, $areaErrors] = BusinessShippingMethodModel::areasIn($areasIn, (string) $business['country_code']);
+            $errors += $areaErrors;
         }
 
         $names = null;
@@ -215,10 +234,10 @@ class ShippingMethods extends BaseController
             }
             $actorId = $this->actorId();
             if ($stored === null) {
-                $publicId = $methods->createWithRates($method, $actorId, $rates ?? [], $names ?? []);
+                $publicId = $methods->createWithRates($method, $actorId, $rates ?? [], $names ?? [], $areas ?? []);
                 $saved    = $publicId !== null;
             } else {
-                $saved    = $methods->updateWithRates($stored, $method, $actorId, $rates, $names);
+                $saved    = $methods->updateWithRates($stored, $method, $actorId, $rates, $names, $areas);
                 $publicId = $stored['public_id'];
             }
         } catch (Throwable $e) {

@@ -34,4 +34,12 @@ return [
     'stepPair'      => 'Sila masukkan kedua-dua langkah dan yuran tambahannya, atau biarkan kedua-duanya kosong.',
     'stepSize'      => 'Langkah mesti melebihi 0.',
     'ratesRequired' => 'Sila masukkan julat yuran semula, kerana yuran kini dikira secara berbeza.',
+    'invalidAreas'      => 'Sila hantar kawasan penghantaran sebagai senarai.',
+    'invalidArea'       => 'Sila hantar setiap kawasan penghantaran sebagai objek.',
+    'tooManyAreas'      => 'Kaedah penghantaran boleh mempunyai paling banyak {0} kawasan penghantaran.',
+    'areaDomesticOnly'  => 'Buat masa ini penghantaran hanya tersedia dalam negara perniagaan.',
+    'invalidSubdivision'=> 'Sila pilih negeri daripada senarai.',
+    'areaTwice'         => 'Kawasan penghantaran ini sudah ada dalam senarai.',
+    'areaWholeCountry'  => 'Negara yang dihantar secara keseluruhan tidak boleh turut menyenaraikan negerinya.',
+    'areasNotForType'   => 'Hanya penghantaran ke rumah boleh dihadkan kepada kawasan penghantaran.',
 ];

@@ -84,7 +84,8 @@ class MartOrderModel extends Model
      *   discount, tax: {calculation, percentage, amount}, total, store: {public_id, name} or null, starts_at, ends_at,
      *   problem: {code, available} or null}], problems (count), needs_shipping,
      *   shipping_methods: [{public_id, type, name, description, eta_days_min, eta_days_max, fee, available,
-     *   unavailable (why not: stock or weight), pickup_stores: [{public_id, name, address}] (S offered at every store)}],
+     *   unavailable (why not: area, stock or weight), areas (a home delivery's: [{country_code, subdivision_code}],
+     *   none = anywhere in the business's country; area: choice's subdivision_code is not one), pickup_stores: [{public_id, name, address}] (S offered at every store)}],
      *   shipping: {public_id, type, name, fee, pickup_store} or null, shipping_error,
      *   discount: {code, description, amount} or null, discount_error: {code, amount} or null,
      *   payment_methods: [{public_id, method_code, handler_code, name, instruction, available (false: not for the
@@ -114,6 +115,7 @@ class MartOrderModel extends Model
 
         return $this->inTransaction(function () use ($business, $businessId, $language, $cart, $choice, $customer, $delivery, $now): array {
             $this->lockRows($businessId, $cart, $choice);
+            $choice['subdivision_code'] = strtoupper((string) ($delivery['subdivision_code'] ?? '')); // the address's, not the quote's
             $priced = $this->priced($business, $language, $cart, $choice, $now);
             $refuse = fn (string $reason, array $errors = []) => new OrderRefusedException($reason, $errors, $this->view($priced));
 
@@ -744,7 +746,8 @@ class MartOrderModel extends Model
         if ($needsShipping) {
             $productCents = array_sum(array_map(static fn (array $l): int => $l['unit'] * $l['quantity'], $products));
             $grams        = array_sum(array_map(static fn (array $l): int => $l['weight'] * $l['quantity'], $products));
-            $methods      = $this->shippingMethods($businessId, $language, $stores, $products, $inventory, $productCents, $grams);
+            $methods      = $this->shippingMethods($businessId, $language, $stores, $products, $inventory, $productCents, $grams,
+                (string) $business['country_code'], (string) ($choice['subdivision_code'] ?? ''));
             if (($choice['shipping'] ?? '') !== '') {
                 $method = current(array_filter($methods, static fn (array $m): bool => $m['public_id'] === $choice['shipping'])) ?: null;
                 if ($method === null) {
@@ -777,7 +780,8 @@ class MartOrderModel extends Model
             foreach ($from as $index => $storeId) {
                 $lines[$index]['store_id'] = $storeId;
             }
-            if ($products !== [] && array_filter($methods, static fn (array $m): bool => $m['available']) === []) {
+            // one that only does not deliver to the province may still, once the customer picks another
+            if ($products !== [] && array_filter($methods, static fn (array $m): bool => $m['available'] || $m['unavailable'] === 'area') === []) {
                 $shippingError ??= 'none';
             }
         }
@@ -971,10 +975,12 @@ class MartOrderModel extends Model
     }
 
     /**
-     * The business's active shipping methods for the products, each with its fee and whether it can take them
+     * The business's active shipping methods for the products, each with its fee and whether it can take them; a home
+     * delivery limited to some provinces (business_shipping_area) cannot when $subdivision is not one of them
      * @return list<array>
      */
-    private function shippingMethods(int $businessId, string $language, array $stores, array $products, array $inventory, int $productCents, int $grams): array
+    private function shippingMethods(int $businessId, string $language, array $stores, array $products, array $inventory, int $productCents, int $grams,
+        string $country, string $subdivision): array
     {
         $rows = $this->db->table('business_shipping_method m')
             ->select('m.*, t.method_name AS t_name, t.description AS t_description')
@@ -988,6 +994,7 @@ class MartOrderModel extends Model
         foreach ($this->db->table('business_shipping_rate')->whereIn('shipping_method_id', array_column($rows, 'id'))->orderBy('range_from')->get()->getResultArray() as $rate) {
             $rates[(int) $rate['shipping_method_id']][] = $rate;
         }
+        $areas = model(BusinessShippingMethodModel::class)->areasOf(array_map('intval', array_column($rows, 'id')));
 
         $out = [];
         foreach ($rows as $row) {
@@ -999,6 +1006,11 @@ class MartOrderModel extends Model
             $from        = null;
             $pickup      = null;
             $unavailable = null;
+            $methodAreas = $row['method_type'] === BusinessShippingMethodModel::AREA_TYPE ? ($areas[(int) $row['id']] ?? []) : [];
+            if ($row['method_type'] === BusinessShippingMethodModel::AREA_TYPE
+                && ! BusinessShippingMethodModel::deliversTo($methodAreas, $country, $country, $subdivision)) {
+                $unavailable = 'area';
+            }
             if ($row['method_type'] === 'S' && $storeId === null) {
                 // picked up at a store the customer picks: one that has everything
                 $pickup = [];
@@ -1008,12 +1020,12 @@ class MartOrderModel extends Model
                     }
                 }
                 if ($pickup === []) {
-                    $unavailable = 'stock';
+                    $unavailable ??= 'stock';
                 }
             } else {
                 $from = $this->fulfil($products, $storeId === null ? array_keys($stores) : [$storeId], $inventory, $stores);
                 if ($from === null) {
-                    $unavailable = 'stock';
+                    $unavailable ??= 'stock';
                 }
             }
             if ($fee === null) {
@@ -1031,6 +1043,7 @@ class MartOrderModel extends Model
                 'fee'           => $fee ?? 0,
                 'available'     => $unavailable === null,
                 'unavailable'   => $unavailable,
+                'areas'         => $methodAreas,
                 'from'          => $from,
                 'pickup_stores' => $pickup,
             ];
@@ -1352,6 +1365,7 @@ class MartOrderModel extends Model
                 'fee'           => $money($m['fee']),
                 'available'     => $m['available'],
                 'unavailable'   => $m['unavailable'],
+                'areas'         => $m['areas'],
                 'store'         => $store($m['store_id']),
                 'pickup_stores' => $m['pickup_stores'] === null ? null : array_values(array_map(static fn (int $id): array => $store($id) + ['address' => $stores[$id]['address']], array_keys($m['pickup_stores']))),
             ], $priced['shipping_methods']),

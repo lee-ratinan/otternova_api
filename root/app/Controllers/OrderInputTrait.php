@@ -83,6 +83,13 @@ trait OrderInputTrait
             $discount           = '';
         }
         $choice['discount'] = $discount;
+        // the province delivered to, so a home delivery method limited to some is offered only there; optional
+        $subdivision = $input['subdivision_code'] ?? '';
+        if (! is_string($subdivision) || mb_strlen($subdivision) > 8) {
+            $errors['subdivision_code'] = 'invalid';
+            $subdivision                = '';
+        }
+        $choice['subdivision_code'] = strtoupper(trim($subdivision));
 
         return [$cart, $choice, $errors];
     }
