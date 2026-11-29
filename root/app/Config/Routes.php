@@ -71,6 +71,8 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('report', 'MartReports::submit');
         // the announcements shown now on the marketplace's own pages; see App\Controllers\Announcements
         $routes->get('announcements', 'Announcements::mart');
+        // the promotion of a business shown now on its pages; see App\Controllers\Promotions
+        $routes->get('promotion', 'Promotions::mart');
     });
 
     // Admin app: staff accounts only (a valid token with typ S)
@@ -480,6 +482,13 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('website/logo-upload', 'Websites::logoUpload');
         $routes->post('website/logo-delete', 'Websites::logoDelete');
         // the social media accounts of a business: its active owners and managers only; see App\Controllers\SocialLinks
+        // the promotion a business shows on its mart pages, a line and/or a popup image: its active owners and managers
+        // only; see App\Controllers\Promotions
+        $routes->post('promotion', 'Promotions::show');
+        $routes->post('promotion/save', 'Promotions::save');
+        $routes->post('promotion/image-upload', 'Promotions::imageUpload');
+        $routes->post('promotion/image-delete', 'Promotions::imageDelete');
+        $routes->post('promotion/delete', 'Promotions::delete');
         $routes->post('social-links', 'SocialLinks::show');
         $routes->post('social-links/save', 'SocialLinks::save');
         // the tags of a business, for searching businesses: its active owners and managers only; see App\Controllers\Tags

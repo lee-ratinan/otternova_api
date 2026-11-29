@@ -28,6 +28,7 @@ use CodeIgniter\Config\BaseConfig;
  * The features are on (true) or off (false):
  * - PRIVATE_SESSION_BOOKING: a customer books a service session for themself alone
  * - SESSION_REGISTRATION:    the business opens a session (a class) and customers register to join it
+ * - PROMOTION:               the business shows a promotion (a line and/or a popup image) on its mart pages
  */
 class PlanLimits extends BaseConfig
 {
@@ -44,6 +45,7 @@ class PlanLimits extends BaseConfig
     public const AI_CREDIT_IMG_ATTEMPTS  = 'ai_credit_image_attempts';
     public const PRIVATE_SESSION_BOOKING = 'private_session_booking';
     public const SESSION_REGISTRATION    = 'session_registration';
+    public const PROMOTION               = 'promotion';
 
     /** The cap that counts artifacts of each artifact_master.artifact_type */
     public const ARTIFACT_TYPE_CAPS = ['P' => self::PRODUCTS, 'S' => self::SERVICES];
@@ -56,7 +58,7 @@ class PlanLimits extends BaseConfig
 
     /**
      * plan_code => limits
-     * @var array<string, array{stores: int, employees: int, products: int, services: int, variants: int, webpages: int, image_per_artifact: int, image_per_webpage: int, ai_credit_text_attempts: int, ai_credit_image_attempts: int, private_session_booking: bool, session_registration: bool}>
+     * @var array<string, array{stores: int, employees: int, products: int, services: int, variants: int, webpages: int, image_per_artifact: int, image_per_webpage: int, ai_credit_text_attempts: int, ai_credit_image_attempts: int, private_session_booking: bool, session_registration: bool, promotion: bool}>
      */
     public array $plans = [
         'free'     => [
@@ -73,6 +75,7 @@ class PlanLimits extends BaseConfig
             self::AI_CREDIT_IMG_ATTEMPTS  => 0,
             self::PRIVATE_SESSION_BOOKING => true,
             self::SESSION_REGISTRATION    => false,
+            self::PROMOTION               => false,
         ],
         'boost'    => [
             self::STORES                  => 2,
@@ -88,6 +91,7 @@ class PlanLimits extends BaseConfig
             self::AI_CREDIT_IMG_ATTEMPTS  => 2,
             self::PRIVATE_SESSION_BOOKING => true,
             self::SESSION_REGISTRATION    => false,
+            self::PROMOTION               => true,
         ],
         'velocity' => [
             self::STORES                  => 4,
@@ -103,6 +107,7 @@ class PlanLimits extends BaseConfig
             self::AI_CREDIT_IMG_ATTEMPTS  => 3,
             self::PRIVATE_SESSION_BOOKING => true,
             self::SESSION_REGISTRATION    => true,
+            self::PROMOTION               => true,
         ],
         'quantum'  => [
             self::STORES                  => 8,
@@ -118,13 +123,14 @@ class PlanLimits extends BaseConfig
             self::AI_CREDIT_IMG_ATTEMPTS  => 4,
             self::PRIVATE_SESSION_BOOKING => true,
             self::SESSION_REGISTRATION    => true,
+            self::PROMOTION               => true,
         ],
     ];
 
     /**
      * The limits of a plan, the fallback plan's when it has no entry
      * @param string $planCode plan_master.plan_code
-     * @return array{stores: int, employees: int, products: int, services: int, variants: int, webpages: int, image_per_artifact: int, image_per_webpage: int, ai_credit_text_attempts: int, ai_credit_image_attempts: int, private_session_booking: bool, session_registration: bool}
+     * @return array{stores: int, employees: int, products: int, services: int, variants: int, webpages: int, image_per_artifact: int, image_per_webpage: int, ai_credit_text_attempts: int, ai_credit_image_attempts: int, private_session_booking: bool, session_registration: bool, promotion: bool}
      */
     public function forPlan(string $planCode): array
     {

@@ -89,6 +89,18 @@ class ImageUpload extends BaseConfig
             'ownRowOnly'  => [],
             'access'      => self::ACCESS_PUBLIC, // on the business's public pages
         ],
+        // the popup image of a business's promotion on its mart pages, one per language, uploaded and deleted by
+        // App\Controllers\Promotions under a new random name each time. No uploaders, so the generic image-upload and
+        // image-delete refuse it, as they cannot check the business
+        'promotion-image' => [
+            'uploaders'   => [],
+            'width'       => 700,
+            'height'      => 500,
+            'target'      => 'business_promotion_translation.image_path',
+            'ownerColumn' => 'id',
+            'ownRowOnly'  => [],
+            'access'      => self::ACCESS_PUBLIC, // on the business's public pages
+        ],
     ];
 
     /**
