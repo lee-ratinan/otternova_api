@@ -69,6 +69,8 @@ $routes->group('v1', static function (RouteCollection $routes) {
         // a visitor's report of a business or its product or service to Otternova; see App\Controllers\MartReports
         $routes->get('report-token', 'MartReports::token');
         $routes->post('report', 'MartReports::submit');
+        // the announcements shown now on the marketplace's own pages; see App\Controllers\Announcements
+        $routes->get('announcements', 'Announcements::mart');
     });
 
     // Admin app: staff accounts only (a valid token with typ S)
@@ -179,6 +181,10 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('artifact', 'BusinessAdmin::artifact');
         $routes->post('moderation', 'ModerationAdmin::history');
         $routes->post('reports', 'ReportAdmin::list'); // the mart visitors' reports of it; see App\Controllers\ReportAdmin
+        // the staff's internal notes on it: any staff member reads and adds; only the writer edits. See App\Controllers\BusinessNoteAdmin
+        $routes->post('notes', 'BusinessNoteAdmin::list');
+        $routes->post('notes/add', 'BusinessNoteAdmin::add');
+        $routes->post('notes/edit', 'BusinessNoteAdmin::edit');
     });
 
     // Admin app's review and moderation of the businesses, their products and services and their variants: the
@@ -284,6 +290,16 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('version/cancel', 'LegalAdmin::cancel');
     });
 
+    // Admin app's announcements, shown on the marketplace's own pages or the Client app: the Executive Office and
+    // Client Experience; see App\Controllers\AnnouncementAdmin
+    $routes->group('staff/announcements', ['filter' => ['jwt:S', 'department:EXE,CXD']], static function (RouteCollection $routes) {
+        $routes->post('/', 'AnnouncementAdmin::list');
+        $routes->post('one', 'AnnouncementAdmin::one');
+        $routes->post('save', 'AnnouncementAdmin::save');
+        $routes->post('withdraw', 'AnnouncementAdmin::withdraw');
+        $routes->post('delete', 'AnnouncementAdmin::delete');
+    });
+
     // Admin app's activity log: the Executive Office, as it holds every table's changes, and Engineering to look into problems; see App\Controllers\ActivityLogs
     $routes->group('staff/logs', ['filter' => ['jwt:S', 'department:EXE,ENG']], static function (RouteCollection $routes) {
         $routes->post('activities', 'ActivityLogs::activities');
@@ -327,6 +343,8 @@ $routes->group('v1', static function (RouteCollection $routes) {
         // the Terms of Service and Privacy Policy versions the client has still to accept; see App\Controllers\Legal
         $routes->post('legal/pending', 'Legal::pending');
         $routes->post('legal/accept', 'Legal::accept');
+        // the announcements shown now at the top of the Client app; see App\Controllers\Announcements
+        $routes->post('announcements', 'Announcements::client');
         $routes->post('account', 'Accounts::showOwn');
         $routes->post('account/update', 'Accounts::saveOwn');
         $routes->post('business-types', 'Businesses::listActiveTypes');
