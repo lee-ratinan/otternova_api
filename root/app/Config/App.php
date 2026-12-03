@@ -128,7 +128,7 @@ class App extends BaseConfig
      *
      * @var list<string>
      */
-    public array $supportedLocales = ['en-US', 'id', 'ja', 'ms', 'th', 'zh-SG', 'zh-TW'];
+    public array $supportedLocales = ['en-US', 'id', 'ja', 'ko', 'ms', 'th', 'zh-SG', 'zh-TW'];
 
     /**
      * --------------------------------------------------------------------------

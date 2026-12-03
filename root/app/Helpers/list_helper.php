@@ -41,12 +41,13 @@ if (!function_exists("listSupportedLanguages")) {
     {
         return [
             "en-US" => "English (US)",
+            "th"    => "ภาษาไทย (Thai)",
             "id"    => "Bahasa Indonesia",
             "ms"    => "Bahasa Malaysia",
-            "th"    => "ภาษาไทย (Thai)",
-            "zh-SG" => "华语 (Huayu)",
             "ja"    => "日本語 (Japanese)",
+            "ko"    => "한국어 (Korean)",
             "zh-TW" => "國語 (Mandarin)",
+            "zh-SG" => "华语 (Huayu)",
         ];
     }
 }
