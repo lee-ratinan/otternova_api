@@ -370,11 +370,13 @@ class ArtifactMasterModel extends Model
      * @param array|null $stored   The artifact_master row; null to create one
      * @param array      $artifact Checked columns: FORM_FIELDS, plus business_id and artifact_type for a create
      * @param array|null $names    language_code => [artifact_name, artifact_description]; null leaves them as they are
-     * @param list<array{stored: array|null, row: array, values: array<int, int>|null, inventory: array<int, int>}> $variants
+     * @param list<array{stored: array|null, row: array, values: array<int, int>|null, inventory: array<int, int>, shown?: array<int, int>}> $variants
      *                             Checked variants: a stored one (as variantsOf() gives it) to update, or a new one.
      *                             values (attribute_id => attribute_value_id) replace the stored ones, null keeps them;
      *                             inventory (store_id => quantity) sets the quantity of each store given, the others
-     *                             stay
+     *                             stay; shown (store_id => quantity), optional, is what the count was made against: a
+     *                             store whose stock is now neither that nor the count is not saved
+     * @throws StockChangedException When a count's stock moved since it was shown; nothing is written then
      * @param int|null   $maxOfType The cap of Config\PlanLimits for the artifact's type; null for none
      * @param int        $actorId
      * @return string|null The artifact's public_id, or null when the create is refused for the cap
@@ -422,8 +424,17 @@ class ArtifactMasterModel extends Model
             if ($names !== null) {
                 $this->writeTranslations(self::TRANSLATIONS, 'artifact_id', $id, $what, $storedNames, $names, $actorId, $log, $stored !== null);
             }
-            foreach ($variants as $variant) {
-                $this->writeVariant($businessId, $id, $publicId, $variant, $actorId, $log);
+            // a count checked against what was shown: lock the stock first, in the order orders lock it (MartOrderModel)
+            $checked = array_filter(array_map(static fn (array $v): ?int => $v['stored'] !== null && ($v['shown'] ?? []) !== [] ? (int) $v['stored']['id'] : null, $variants));
+            if ($checked !== [] && $this->db->DBDriver === 'MySQLi') {
+                $this->db->query('SELECT id FROM ' . self::INVENTORY . ' WHERE variant_id IN ? ORDER BY id FOR UPDATE', [array_values($checked)]);
+            }
+            $changed = [];
+            foreach ($variants as $index => $variant) {
+                $this->writeVariant($businessId, $id, $publicId, $index, $variant, $actorId, $log, $changed);
+            }
+            if ($changed !== []) {
+                throw new StockChangedException($changed);
             }
             $this->refreshLowestPrices($id, $publicId, $actorId, $log);
 
@@ -442,12 +453,14 @@ class ArtifactMasterModel extends Model
      * @param int         $businessId
      * @param int         $artifactId
      * @param string      $artifactPublicId
+     * @param int         $index   Its place in what saveArtifact() was given
      * @param array       $variant As saveArtifact() takes it
      * @param int         $actorId
      * @param ActivityLog $log
+     * @param array       $changed Gets each stock count not saved because the stock moved since it was shown
      * @return void
      */
-    private function writeVariant(int $businessId, int $artifactId, string $artifactPublicId, array $variant, int $actorId, ActivityLog $log): void
+    private function writeVariant(int $businessId, int $artifactId, string $artifactPublicId, int $index, array $variant, int $actorId, ActivityLog $log, array &$changed): void
     {
         $stored = $variant['stored'];
         if ($stored === null) {
@@ -494,8 +507,20 @@ class ArtifactMasterModel extends Model
                 $row = ['variant_id' => $id, 'store_id' => $storeId, 'quantity' => $quantity];
                 $this->db->table(self::INVENTORY)->insert($row);
                 $log->inserted($actorId, 'Stocked variant ' . $publicId . ' at store ' . $storeId, self::INVENTORY, (int) $this->db->insertID(), $row);
-            } elseif ($storedInventory[$storeId] !== $quantity) {
-                $old = $this->db->table(self::INVENTORY)->where(['variant_id' => $id, 'store_id' => $storeId])->get()->getRowArray();
+                continue;
+            }
+            $shown = $variant['shown'][$storeId] ?? null;
+            if ($shown === null && $storedInventory[$storeId] === $quantity) {
+                continue;
+            }
+            // read again in the transaction (locked by saveArtifact() on MySQL): an order may have taken some since
+            $old = $this->db->table(self::INVENTORY)->where(['variant_id' => $id, 'store_id' => $storeId])->get()->getRowArray();
+            $now = (int) $old['quantity'];
+            if ($shown !== null && $now !== $shown && $now !== $quantity) {
+                $changed[] = ['variant' => $index, 'store_id' => $storeId, 'quantity' => $now];
+                continue;
+            }
+            if ($now !== $quantity) {
                 $this->db->table(self::INVENTORY)->where('id', $old['id'])->update(['quantity' => $quantity]);
                 $log->updated($actorId, 'Counted the stock of variant ' . $publicId . ' at store ' . $storeId, self::INVENTORY, (int) $old['id'], $old, ['quantity' => $quantity]);
             }

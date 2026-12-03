@@ -13,6 +13,7 @@ use App\Models\ArtifactCategoryModel;
 use App\Models\ArtifactMasterModel;
 use App\Models\BusinessMasterModel;
 use App\Models\ModerationEventModel;
+use App\Models\StockChangedException;
 use App\Models\SubscriptionMasterModel;
 use CodeIgniter\HTTP\Exceptions\HTTPException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -266,7 +267,7 @@ class Artifacts extends BaseController
      *   default) or G (group), staff_required 1-255 (1 by default), and capacity 1-65535: for G the most customers in
      *   one session, required; for A how many customers one booking is for (2 for a couples massage), null for one;
      *   inventory, for products only, creates the variant's stock at the stores
-     *   picked. Every variant uses the same attributes. A product's variants differ by the combination of their
+     *   picked, each quantity a whole number of 0 or more. Every variant uses the same attributes. A product's variants differ by the combination of their
      *   values; a service's by that combination together with duration_minutes (required for a service) and
      *   booking_type, so a service can have, say, a 60- and a 90-minute variant, each as a group or a private session.
      *   A service variant may have its own booking window, booking_horizon_days, booking_notice_unit,
@@ -289,7 +290,10 @@ class Artifacts extends BaseController
      * A variant with a public_id updates that variant of the artifact (a field left out keeps its value;
      * attribute_values, when given, replace its values); one without is added; one left out stays as it is.
      * A variant's inventory sets the quantity at each store given, adding the store when the variant has no stock
-     * there yet (a stock count); the stores left out keep theirs.
+     * there yet (a stock count); the stores left out keep theirs. Each may say what the count was made against,
+     * { store_public_id, quantity, shown }: when the stock there is by now neither shown nor quantity (an order took
+     * some meanwhile), nothing is saved and it is 409 with errors by field and data: {stock: [{variant_public_id,
+     * store_public_id, quantity}]}, the stock now. Without shown the quantity is saved as it is.
      * Variants added are refused with 409 when the artifact would have more than its business's plan allows
      * (Config\PlanLimits::VARIANTS); one over it after moving to a smaller plan keeps its variants, and can still
      * change them.
@@ -396,11 +400,36 @@ class Artifacts extends BaseController
                 return ApiResponse::error(lang('Artifact.limitReached', [$maxOfType, ucfirst($plan), lang('Artifact.typeNames.' . $type)]), 409);
             }
             $detail = $artifacts->detail($artifacts->idOfPublicId($publicId));
+        } catch (StockChangedException $e) {
+            return $this->stockChanged($e, $variants);
         } catch (Throwable $e) {
             return $this->failed($endpoint, $e, 'Artifact.saveFailed');
         }
 
         return ApiResponse::success($detail, 200, lang($edit ? 'Artifact.updated' : 'Artifact.created'));
+    }
+
+    /**
+     * 409 for a stock count whose stock moved after it was shown: errors by field (variants.<i>.inventory.<j>.quantity)
+     * and data: {stock: [{variant_public_id, store_public_id, quantity}]}, the stock now, for the count to be made again
+     * @param StockChangedException $e
+     * @param list<array>           $variants As saveArtifact() was given them
+     * @return ResponseInterface
+     */
+    private function stockChanged(StockChangedException $e, array $variants): ResponseInterface
+    {
+        $storeIds = array_unique(array_column($e->changed, 'store_id'));
+        $stores   = array_column(db_connect()->table('business_store')->select('id, public_id')->whereIn('id', $storeIds)->get()->getResultArray(), 'public_id', 'id');
+        $errors   = [];
+        $stock    = [];
+        foreach ($e->changed as $changed) {
+            $variant = $variants[$changed['variant']];
+            $errors['variants.' . $changed['variant'] . '.inventory.' . $variant['where'][$changed['store_id']] . '.quantity'] = lang('Artifact.stockChangedTo', [$changed['quantity']]);
+            $stock[] = ['variant_public_id' => $variant['stored']['public_id'], 'store_public_id' => $stores[$changed['store_id']] ?? null, 'quantity' => $changed['quantity']];
+        }
+
+        return service('response')->setStatusCode(409)->setJSON(['status' => 'error', 'message' => lang('Artifact.stockChanged'),
+            'errors' => $errors, 'data' => ['stock' => $stock]]);
     }
 
     /**
@@ -558,6 +587,8 @@ class Artifacts extends BaseController
             }
 
             $inventory = [];
+            $shown     = [];
+            $where     = []; // store_id => its place in "inventory"
             if (array_key_exists('inventory', $in) && $in['inventory'] !== null && $in['inventory'] !== []) {
                 if ($type !== ArtifactMasterModel::TYPE_PRODUCT) {
                     $errors[$key . '.inventory'] = lang('Artifact.inventoryProductsOnly');
@@ -566,19 +597,27 @@ class Artifacts extends BaseController
                 } else {
                     foreach ($in['inventory'] as $j => $stock) {
                         $storeId  = is_array($stock) && is_string($stock['store_public_id'] ?? null) ? ($stores[$stock['store_public_id']] ?? null) : null;
-                        $quantity = filter_var($stock['quantity'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => -2147483648, 'max_range' => 2147483647]]);
+                        $quantity = filter_var($stock['quantity'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2147483647]]);
+                        // what the count was made against; any whole number, as stock counted before may be below 0
+                        $seen = ($stock['shown'] ?? null) === null || is_bool($stock['shown']) ? null : filter_var($stock['shown'], FILTER_VALIDATE_INT);
                         if ($storeId === null || array_key_exists((int) $storeId, $inventory)) {
                             $errors[$key . '.inventory.' . $j . '.store_public_id'] = lang('Artifact.storeNotFound');
                         } elseif ($quantity === false || is_bool($stock['quantity'] ?? 0)) {
                             $errors[$key . '.inventory.' . $j . '.quantity'] = lang('Artifact.invalidQuantity');
+                        } elseif ($seen === false || is_bool($stock['shown'] ?? null)) {
+                            $errors[$key . '.inventory.' . $j . '.shown'] = lang('Artifact.invalidQuantity');
                         } else {
                             $inventory[(int) $storeId] = $quantity;
+                            $where[(int) $storeId]     = $j;
+                            if ($seen !== null) {
+                                $shown[(int) $storeId] = $seen;
+                            }
                         }
                     }
                 }
             }
 
-            $variants[$i] = ['stored' => $stored, 'row' => $row, 'values' => $chosen, 'inventory' => $inventory];
+            $variants[$i] = ['stored' => $stored, 'row' => $row, 'values' => $chosen, 'inventory' => $inventory, 'shown' => $shown, 'where' => $where];
         }
         if ($errors !== []) {
             return [[], $errors];
