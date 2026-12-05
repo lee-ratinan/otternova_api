@@ -17,10 +17,14 @@ use Throwable;
  * which tracker:process reads to locate visitors. Needs a free MaxMind account: MAXMIND_ACCOUNT_ID and
  * MAXMIND_LICENSE_KEY in .env. The new file only replaces the old one once it opens, so a failed download changes
  * nothing. MaxMind updates it twice a week; once a week is plenty:
- *   15 4 * * 3 cd /path/to/root && php spark tracker:geoip-update >> writable/logs/tracker-geoip.log 2>&1
+ *   15 4 * * 3 cd /path/to/root && php spark tracker:geoip-update
+ * It writes its own log, writable/logs/tracker-geoip.log (see WritesJobLog), so the cron line needs no ">> file".
  */
 class TrackerGeoipUpdate extends BaseCommand
 {
+    use WritesJobLog;
+
+    protected $jobLog      = 'tracker-geoip.log';
     protected $group       = 'Tracker';
     protected $name        = 'tracker:geoip-update';
     protected $description = 'Downloads the MaxMind GeoLite2-City database the tracker locates visitors with.';
@@ -34,7 +38,7 @@ class TrackerGeoipUpdate extends BaseCommand
     {
         $config = config(Tracker::class);
         if ($config->maxmindAccountId === '' || $config->maxmindLicenseKey === '') {
-            CLI::error('tracker:geoip-update: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env first');
+            $this->fail('tracker:geoip-update: set MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY in .env first');
 
             return EXIT_ERROR;
         }
@@ -57,13 +61,13 @@ class TrackerGeoipUpdate extends BaseCommand
             }
         } catch (Throwable $e) {
             log_message('error', 'tracker:geoip-update: {message}', ['message' => $e->getMessage()]);
-            CLI::error('tracker:geoip-update failed: ' . $e->getMessage());
+            $this->fail('tracker:geoip-update failed: ' . $e->getMessage());
 
             return EXIT_ERROR;
         } finally {
             $this->remove($work);
         }
-        CLI::write(Time::now('UTC')->toDateTimeString() . ' UTC tracker:geoip-update saved ' . $config->geoipDatabase
+        $this->say('tracker:geoip-update saved ' . $config->geoipDatabase
             . ' (' . round(filesize($config->geoipDatabase) / 1048576, 1) . ' MB)');
 
         return EXIT_SUCCESS;

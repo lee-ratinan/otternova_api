@@ -12,10 +12,14 @@ use Throwable;
 /**
  * php spark notifications:cleanup — deletes the notifications read more than Config\Notifications::$readRetentionDays
  * ago; unread ones are kept. Safe to run again at any time; run it once a day:
- *   30 3 * * * cd /path/to/root && php spark notifications:cleanup >> writable/logs/notifications-cleanup.log 2>&1
+ *   30 3 * * * cd /path/to/root && php spark notifications:cleanup
+ * It writes its own log, writable/logs/notifications-cleanup.log (see WritesJobLog), so the cron line needs no ">> file".
  */
 class NotificationCleanup extends BaseCommand
 {
+    use WritesJobLog;
+
+    protected $jobLog      = 'notifications-cleanup.log';
     protected $group       = 'Notifications';
     protected $name        = 'notifications:cleanup';
     protected $description = 'Deletes read notifications older than the configured number of days.';
@@ -33,11 +37,11 @@ class NotificationCleanup extends BaseCommand
             $count = model(NotificationMasterModel::class)->deleteReadBefore($before);
         } catch (Throwable $e) {
             log_message('error', 'notifications:cleanup: {message}', ['message' => $e->getMessage()]);
-            CLI::error('notifications:cleanup failed: ' . $e->getMessage());
+            $this->fail('notifications:cleanup failed: ' . $e->getMessage());
 
             return EXIT_ERROR;
         }
-        CLI::write(Time::now('UTC')->toDateTimeString() . ' UTC notifications:cleanup deleted ' . $count . ' read before ' . $before);
+        $this->say('notifications:cleanup deleted ' . $count . ' read before ' . $before);
 
         return EXIT_SUCCESS;
     }
