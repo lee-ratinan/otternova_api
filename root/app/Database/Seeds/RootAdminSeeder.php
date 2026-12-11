@@ -55,6 +55,8 @@ class RootAdminSeeder extends Seeder
             'country_code'    => 'TH',
         ]);
 
+        // SeedRootAdminAccount runs before AddAuthMasterPublicId adds public_id; that migration then gives this account one
+        $authModel->allowCallbacks($this->db->fieldExists('public_id', 'auth_master')); // fillPublicId is the only callback
         $password = $this->generatePassword();
         $authId   = $this->insertOrFail($authModel, [
             'uid'              => $authModel->generateUid(self::EMAIL),

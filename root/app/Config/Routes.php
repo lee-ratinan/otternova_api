@@ -306,6 +306,13 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('delete', 'AnnouncementAdmin::delete');
     });
 
+    // Admin app's list of who asked on the website to be notified of something: the Executive Office and Client
+    // Experience; see App\Controllers\NotifyMeAdmin
+    $routes->group('staff/notify-me', ['filter' => ['jwt:S', 'department:EXE,CXD']], static function (RouteCollection $routes) {
+        $routes->post('/', 'NotifyMeAdmin::list');
+        $routes->post('purposes', 'NotifyMeAdmin::purposes');
+    });
+
     // Admin app's activity log: the Executive Office, as it holds every table's changes, and Engineering to look into problems; see App\Controllers\ActivityLogs
     $routes->group('staff/logs', ['filter' => ['jwt:S', 'department:EXE,ENG']], static function (RouteCollection $routes) {
         $routes->post('activities', 'ActivityLogs::activities');
