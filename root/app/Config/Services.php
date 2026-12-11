@@ -18,6 +18,7 @@ use App\Libraries\JwtService;
 use App\Libraries\LoginThrottle;
 use App\Libraries\MartCache;
 use App\Libraries\MartReportGuard;
+use App\Libraries\NotifyMeGuard;
 use App\Libraries\TrackerGuard;
 use CodeIgniter\Config\BaseService;
 use RuntimeException;
@@ -97,6 +98,18 @@ class Services extends BaseService
         }
 
         return new ContactFormGuard(service('cache'), config(ContactForm::class), config(Auth::class)->jwtSecret);
+    }
+
+    /**
+     * The token and throttle checks of the public notify-me form
+     */
+    public static function notifyMeGuard(bool $getShared = true): NotifyMeGuard
+    {
+        if ($getShared) {
+            return static::getSharedInstance('notifyMeGuard');
+        }
+
+        return new NotifyMeGuard(service('cache'), config(NotifyMe::class), config(Auth::class)->jwtSecret);
     }
 
     /**

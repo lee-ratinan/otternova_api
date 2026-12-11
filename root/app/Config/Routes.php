@@ -38,6 +38,10 @@ $routes->group('v1', static function (RouteCollection $routes) {
     $routes->get('contact-form-token', 'Contact::formToken');
     $routes->post('contact', 'Contact::submit');
 
+    // Public notify-me form: no sign-in needed; see App\Controllers\NotifyMe and App\Libraries\NotifyMeGuard
+    $routes->get('notify-me-token', 'NotifyMe::formToken');
+    $routes->post('notify-me', 'NotifyMe::submit');
+
     // Visitor tracker of the website and the marketplace (public/js/tracker.js): no sign-in needed; see
     // App\Controllers\Tracker and App\Libraries\TrackerGuard
     $routes->post('track', 'Tracker::collect');
