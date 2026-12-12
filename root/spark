@@ -94,6 +94,15 @@ $envName = strtolower((string) getenv('OTTERNOVA_ENV'));
 if (in_array($envName, ['beta', 'production'], true)) {
     require_once $paths->systemDirectory . '/Config/DotEnv.php';
     (new CodeIgniter\Config\DotEnv(__DIR__ . '/environments/' . $envName))->load();
+
+    // Same per-environment writable folder as the web requests use.
+    $paths->writableDirectory = __DIR__ . '/environments/' . $envName . '/writable';
+    foreach (['cache', 'debugbar', 'logs', 'session', 'uploads'] as $writableFolder) {
+        if (! is_dir($paths->writableDirectory . '/' . $writableFolder)) {
+            mkdir($paths->writableDirectory . '/' . $writableFolder, 0775, true);
+        }
+    }
+    unset($writableFolder);
 } elseif ($envName !== '') {
     fwrite(STDERR, "Unknown OTTERNOVA_ENV '{$envName}'; expected beta or production.\n");
 

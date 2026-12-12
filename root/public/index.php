@@ -71,8 +71,16 @@ if (isset($hostEnvironments[$requestHost])) {
     $overrideDirectory = dirname(__DIR__) . '/environments/' . $hostEnvironments[$requestHost];
     require_once $paths->systemDirectory . '/Config/DotEnv.php';
     (new CodeIgniter\Config\DotEnv($overrideDirectory))->load();
+
+    // Each environment keeps its own writable folder (cache, logs, session, uploads).
+    $paths->writableDirectory = $overrideDirectory . '/writable';
+    foreach (['cache', 'debugbar', 'logs', 'session', 'uploads'] as $writableFolder) {
+        if (! is_dir($paths->writableDirectory . '/' . $writableFolder)) {
+            mkdir($paths->writableDirectory . '/' . $writableFolder, 0775, true);
+        }
+    }
 }
-unset($hostEnvironments, $requestHost, $overrideDirectory);
+unset($hostEnvironments, $requestHost, $overrideDirectory, $writableFolder);
 
 // LOAD THE FRAMEWORK BOOTSTRAP FILE
 require $paths->systemDirectory . '/Boot.php';
