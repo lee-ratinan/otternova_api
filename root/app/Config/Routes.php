@@ -6,6 +6,8 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Home::index');
 // The container's health check; see App\Controllers\Health
 $routes->get('health', 'Health::index');
+// The base URL of this environment; see App\Controllers\Environment
+$routes->get('environment', 'Environment::index');
 
 // Uploaded images, as saved by /v1/staff/image-upload and /v1/client/image-upload; see App\Controllers\Images
 // The initials avatar shown when auth_master.avatar_path is empty; see App\Libraries\InitialsAvatar
