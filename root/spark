@@ -81,6 +81,26 @@ require FCPATH . '../app/Config/Paths.php';
 
 $paths = new Paths();
 
+/*
+ *---------------------------------------------------------------
+ * LOAD SERVER-SPECIFIC ENV OVERRIDES
+ *---------------------------------------------------------------
+ * The CLI has no host, so the server says which environment it is
+ * with OTTERNOVA_ENV (beta or production), e.g. in the shell profile
+ * or crontab. environments/{name}/.env is then loaded before the
+ * root .env, so its values win. Unset means the root .env only.
+ */
+$envName = strtolower((string) getenv('OTTERNOVA_ENV'));
+if (in_array($envName, ['beta', 'production'], true)) {
+    require_once $paths->systemDirectory . '/Config/DotEnv.php';
+    (new CodeIgniter\Config\DotEnv(__DIR__ . '/environments/' . $envName))->load();
+} elseif ($envName !== '') {
+    fwrite(STDERR, "Unknown OTTERNOVA_ENV '{$envName}'; expected beta or production.\n");
+
+    exit(1);
+}
+unset($envName);
+
 // LOAD THE FRAMEWORK BOOTSTRAP FILE
 require $paths->systemDirectory . '/Boot.php';
 

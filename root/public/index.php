@@ -53,6 +53,27 @@ require FCPATH . '../app/Config/Paths.php';
 
 $paths = new Paths();
 
+/*
+ *---------------------------------------------------------------
+ * LOAD HOST-SPECIFIC ENV OVERRIDES
+ *---------------------------------------------------------------
+ * For known hosts, environments/{name}/.env is loaded before the
+ * root .env. DotEnv never overwrites a variable that is already
+ * set, so values here win and the root .env fills in the rest.
+ * Unknown hosts (e.g. localhost) use the root .env only.
+ */
+$hostEnvironments = [
+    'api.otternova.com'      => 'production',
+    'beta.api.otternova.com' => 'beta',
+];
+$requestHost = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
+if (isset($hostEnvironments[$requestHost])) {
+    $overrideDirectory = dirname(__DIR__) . '/environments/' . $hostEnvironments[$requestHost];
+    require_once $paths->systemDirectory . '/Config/DotEnv.php';
+    (new CodeIgniter\Config\DotEnv($overrideDirectory))->load();
+}
+unset($hostEnvironments, $requestHost, $overrideDirectory);
+
 // LOAD THE FRAMEWORK BOOTSTRAP FILE
 require $paths->systemDirectory . '/Boot.php';
 
