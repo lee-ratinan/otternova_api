@@ -24,7 +24,7 @@ return [
     'tooManyFeatured'   => 'Please choose at most {0}.',
     'duplicateFeatured' => 'A product or service is chosen more than once.',
     'featuredNotFound'  => 'Please choose active products or services of this business.',
-    'logoTooSmall'      => 'The logo must be at least {0} pixels on its shorter side.',
+    'logoWrongSize'     => 'The logo must be exactly {0} × {1} or {2} × {3} pixels. Please choose it again.',
     'logoFailed'        => 'Could not save the logo. Please try again.',
     'logoUploaded'      => 'Logo uploaded.',
     'logoDeleted'       => 'Logo removed.',

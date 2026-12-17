@@ -94,6 +94,7 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('business-types', 'Businesses::listTypes');
         $routes->post('business-type/create', 'Businesses::createType');
         $routes->post('business-type/edit', 'Businesses::editType');
+        $routes->post('image-sizes', 'Images::sizes');
         $routes->post('image-upload', 'Images::upload');
         $routes->post('image-delete', 'Images::delete');
     });
@@ -535,6 +536,7 @@ $routes->group('v1', static function (RouteCollection $routes) {
         // the public profiles of the people of a business: anyone active in it; see App\Controllers\Colleagues
         $routes->post('colleagues', 'Colleagues::list');
         $routes->post('colleague', 'Colleagues::show');
+        $routes->post('image-sizes', 'Images::sizes');
         $routes->post('image-upload', 'Images::upload');
         $routes->post('image-delete', 'Images::delete');
         // the images of an artifact: the active owners and managers of its business only; see App\Controllers\ArtifactImages

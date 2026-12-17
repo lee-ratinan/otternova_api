@@ -573,7 +573,7 @@ class Webpages extends BaseController
     /**
      * POST /client/webpage/image-upload, multipart/form-data { business_slug, page_public_id, section_public_id,
      * slot_code, image }
-     * Adds the image after the slot's others, cropped to the slot's size; a smaller original is refused. Refused with
+     * Adds the image after the slot's others, cropped by the browser to exactly the slot's size; any other size is refused. Refused with
      * 409 once the page has as many images as the plan allows (PlanLimits::IMAGE_PER_WEBPAGE), or the slot its max.
      * @return ResponseInterface The image { public_id, slot_code, url, sort_order }
      */

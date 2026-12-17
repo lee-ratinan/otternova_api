@@ -31,9 +31,42 @@ class Images extends BaseController
     private const CACHE_SECONDS = 300;
 
     /**
+     * POST /staff/image-sizes and /client/image-sizes
+     * What the browser's cropper needs to make an upload the API takes: the exact size of each used-for, the logo's
+     * shapes and the rules for picking one, and the limits of the file. A webpage-image's size is its design slot's,
+     * sent with the webpage options (Webpages::index), so it is not here.
+     * @return ResponseInterface { accepted_types, max_file_size, quality, min_source_ratio,
+     *                             used_for: { used-for: { width, height } },
+     *                             logo: { shapes: { S|W: { width, height } }, wide_ratio, min_side } }
+     */
+    public function sizes(): ResponseInterface
+    {
+        $config  = config(ImageUploadConfig::class);
+        $usedFor = [];
+        foreach ($config->usedFor as $key => $rule) {
+            if ($key !== Websites::USED_FOR && $key !== Webpages::USED_FOR) {
+                $usedFor[$key] = ['width' => $rule['width'], 'height' => $rule['height']];
+            }
+        }
+
+        return ApiResponse::success([
+            'accepted_types'   => $config->allowedMimeTypes,
+            'max_file_size'    => $config->maxFileSize,
+            'quality'          => $config->quality,
+            'min_source_ratio' => $config->minSourceRatio,
+            'used_for'         => $usedFor,
+            'logo'             => [
+                'shapes'     => $config->logoShapes,
+                'wide_ratio' => $config->logoWideRatio,
+                'min_side'   => $config->logoMinSide,
+            ],
+        ]);
+    }
+
+    /**
      * POST /staff/image-upload and /client/image-upload, multipart/form-data { used-for, image-name, id, image }
-     * Checks the used-for is one this account type may upload and the row is one it may change, turns the image
-     * into a WebP of the used-for's size at {uploadPath}{used-for}/{image-name}.webp, and saves its URL
+     * Checks the used-for is one this account type may upload and the row is one it may change, re-encodes the image,
+     * which must be exactly the used-for's size, as a WebP at {uploadPath}{used-for}/{image-name}.webp, and saves its URL
      * base_url('image/{used-for}/{image-name}.webp') to the used-for's target column of row id.
      * An image-name already used by another row is refused; re-using the row's own name replaces its image,
      * and a new name removes the row's previous file.

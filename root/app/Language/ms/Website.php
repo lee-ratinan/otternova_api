@@ -24,7 +24,7 @@ return [
     'tooManyFeatured'   => 'Sila pilih paling banyak {0}.',
     'duplicateFeatured' => 'Terdapat produk atau perkhidmatan yang dipilih lebih daripada sekali.',
     'featuredNotFound'  => 'Sila pilih produk atau perkhidmatan aktif perniagaan ini.',
-    'logoTooSmall'      => 'Logo mestilah sekurang-kurangnya {0} piksel pada sisi pendeknya.',
+    'logoWrongSize'     => 'Logo mestilah tepat {0} × {1} atau {2} × {3} piksel. Sila pilih sekali lagi.',
     'logoFailed'        => 'Tidak dapat menyimpan logo. Sila cuba lagi.',
     'logoUploaded'      => 'Logo dimuat naik.',
     'logoDeleted'       => 'Logo dibuang.',

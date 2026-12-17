@@ -20,20 +20,29 @@ class ImageUpload extends BaseConfig
     /** Files are kept at {$uploadPath}{used-for}/{image-name}.webp */
     public string $uploadPath = WRITEPATH . 'uploads/';
 
-    /** Detected (not claimed) MIME types accepted; everything is saved as WebP */
-    public array $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    /**
+     * Detected (not claimed) MIME types accepted; everything is saved as WebP. The browser crops and encodes the image
+     * itself: WebP where it can, PNG where it cannot (Safari)
+     */
+    public array $allowedMimeTypes = ['image/webp', 'image/png'];
 
-    /** Largest upload accepted, in bytes */
+    /** Largest upload accepted, in bytes; room for an exact-size PNG of the largest used-for */
     public int $maxFileSize = 10 * 1024 * 1024;
 
-    /** WebP quality, 0-100 */
+    /** WebP quality, 0-100, for the re-encoding here and the browser's own */
     public int $quality = 85;
+
+    /**
+     * For the browser's cropper: the share of the saved size the cropped part of the original must have on each side.
+     * At least this, it is enlarged to the saved size with a warning that it may look blurry; under it, refused
+     */
+    public float $minSourceRatio = 0.8;
 
     /**
      * used-for => [
      *     'uploaders'   => account types allowed to upload it (S staff, C client),
-     *     'width'       => the saved width in px; a smaller original is rejected,
-     *     'height'      => the saved height in px; a smaller original is rejected,
+     *     'width'       => the saved width in px; the upload must be exactly this wide,
+     *     'height'      => the saved height in px; the upload must be exactly this high,
      *     'target'      => 'table.column' that keeps base_url('image/{used-for}/{image-name}.webp'), the request's id
      *                      being the table's id,
      *     'ownerColumn' => column of the target table holding the auth_master.id of the account the row belongs to,
@@ -64,8 +73,8 @@ class ImageUpload extends BaseConfig
             'ownRowOnly'  => [],
             'access'      => self::ACCESS_PUBLIC, // the shop shows them to anyone
         ],
-        // a business's logo on its web pages, uploaded and deleted by App\Controllers\Websites, which picks the size
-        // from the original's shape ($logoShapes); width and height here are the larger, wide one. No uploaders, so
+        // a business's logo on its web pages, uploaded and deleted by App\Controllers\Websites; the upload is one of
+        // the sizes of $logoShapes, which decides its shape; width and height here are the larger, wide one. No uploaders, so
         // the generic image-upload and image-delete refuse it, as they cannot check the business
         'business-logo' => [
             'uploaders'   => [],
@@ -104,9 +113,9 @@ class ImageUpload extends BaseConfig
     ];
 
     /**
-     * The sizes of a business-logo, by business_website.logo_shape. A logo is square when its width is less than
-     * $logoWideRatio times its height (portrait ones too), else wide; it is fitted into that size whole, the rest
-     * left transparent (ImageProcessor::fit)
+     * The sizes of a business-logo, by business_website.logo_shape. The browser makes a logo square when its width is
+     * less than $logoWideRatio times its height (portrait ones too), else wide, and fits it into that size whole, the
+     * rest left transparent; the upload must be exactly one of these
      * @var array<string, array{width: int, height: int}>
      */
     public array $logoShapes = [
@@ -114,9 +123,9 @@ class ImageUpload extends BaseConfig
         'W' => ['width' => 2000, 'height' => 1000],
     ];
 
-    /** Width over height from which a logo is wide: √2, halfway between 1:1 and 2:1 on a log scale */
+    /** For the browser: width over height from which a logo is wide: √2, halfway between 1:1 and 2:1 on a log scale */
     public float $logoWideRatio = M_SQRT2;
 
-    /** The shortest side a logo may have, so it is not blown up from a thumbnail */
+    /** For the browser: the shortest side an original logo may have, so it is not blown up from a thumbnail */
     public int $logoMinSide = 200;
 }

@@ -24,7 +24,7 @@ return [
     'tooManyFeatured'   => '最多選擇 {0} 個。',
     'duplicateFeatured' => '有商品或服務被選擇超過一次。',
     'featuredNotFound'  => '請選擇這間商家啟用中的商品或服務。',
-    'logoTooSmall'      => '標誌的短邊至少需要 {0} 像素。',
+    'logoWrongSize'     => '標誌必須剛好是 {0} × {1} 或 {2} × {3} 像素。請重新選擇。',
     'logoFailed'        => '無法儲存標誌。請再試一次。',
     'logoUploaded'      => '標誌已上傳。',
     'logoDeleted'       => '標誌已移除。',

@@ -24,7 +24,7 @@ return [
     'tooManyFeatured'   => '최대 {0}개까지 선택해 주세요.',
     'duplicateFeatured' => '같은 상품 또는 서비스가 두 번 이상 선택되었습니다.',
     'featuredNotFound'  => '이 비즈니스의 활성 상품 또는 서비스를 선택해 주세요.',
-    'logoTooSmall'      => '로고의 짧은 쪽이 최소 {0}픽셀이어야 합니다.',
+    'logoWrongSize'     => '로고는 정확히 {0} × {1} 또는 {2} × {3}픽셀이어야 합니다. 다시 선택해 주세요.',
     'logoFailed'        => '로고를 저장하지 못했습니다. 다시 시도해 주세요.',
     'logoUploaded'      => '로고가 업로드되었습니다.',
     'logoDeleted'       => '로고가 삭제되었습니다.',

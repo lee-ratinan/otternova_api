@@ -143,8 +143,9 @@ class Websites extends BaseController
 
     /**
      * POST /client/website/logo-upload, multipart/form-data { business_slug, image }
-     * Makes the image the business's logo: square (1000x1000) when its width is under Config\ImageUpload::$logoWideRatio
-     * times its height, else wide (2000x1000); fitted in whole, the rest transparent. Replaces the logo it had.
+     * Makes the image the business's logo, replacing the one it had. The browser has fitted it into one of the sizes of
+     * Config\ImageUpload::$logoShapes, square (1000x1000) or wide (2000x1000), which decides its shape; any other size
+     * is refused.
      * @return ResponseInterface { url, shape }
      */
     public function logoUpload(): ResponseInterface
@@ -166,18 +167,20 @@ class Websites extends BaseController
         $name      = 'logo-' . bin2hex(random_bytes(8)); // a new name each time, so no browser keeps showing the old one
         $temp      = $folder . '.' . $name . '.webp';
         try {
-            [$width, $height] = $processor->uprightSize($file->getTempName());
-            $shape            = $width < $config->logoWideRatio * $height ? 'S' : 'W';
-            $size             = $config->logoShapes[$shape];
+            $shape = array_search($processor->sizeOf($file->getTempName()), array_map(static fn (array $size): array => [$size['width'], $size['height']], $config->logoShapes), true);
+            if ($shape === false) {
+                throw new RuntimeException(ImageProcessor::ERROR_WRONG_SIZE);
+            }
+            $size = $config->logoShapes[$shape];
             if (! is_dir($folder) && ! @mkdir($folder, 0755, true) && ! is_dir($folder)) {
                 throw new RuntimeException('Cannot create ' . $folder);
             }
-            $processor->fit($file->getTempName(), $temp, $size['width'], $size['height'], $config->logoMinSide, $config->quality);
+            $processor->reencode($file->getTempName(), $temp, $size['width'], $size['height'], $config->quality);
         } catch (RuntimeException $e) {
             @unlink($temp);
 
             return match ($e->getMessage()) {
-                ImageProcessor::ERROR_TOO_SMALL  => ApiResponse::error(lang('Website.logoTooSmall', [$config->logoMinSide]), 422),
+                ImageProcessor::ERROR_WRONG_SIZE => ApiResponse::error(lang('Website.logoWrongSize', [$config->logoShapes['S']['width'], $config->logoShapes['S']['height'], $config->logoShapes['W']['width'], $config->logoShapes['W']['height']]), 422),
                 ImageProcessor::ERROR_UNREADABLE => ApiResponse::error(lang('ImageUpload.unreadable'), 422),
                 default                          => $this->failed($endpoint, $e, 'Website.logoFailed'),
             };

@@ -8,8 +8,9 @@ use Config\ImageUpload as ImageUploadConfig;
 use RuntimeException;
 
 /**
- * The steps every image upload shares (Images::upload, ArtifactImages::upload): checking the uploaded file, and
- * turning it into a WebP of the used-for's size beside where it is finally kept. The converted file's name starts with
+ * The steps every image upload shares (Images::upload, ArtifactImages::upload, ...): checking the uploaded file, and
+ * re-encoding it as a WebP beside where it is finally kept. The browser crops and resizes the picture, so the file
+ * must already be the used-for's exact size. The converted file's name starts with
  * a dot, which no image name may, so it is never served; the caller renames it into place, or deletes it.
  */
 class UploadedImage
@@ -47,7 +48,8 @@ class UploadedImage
     }
 
     /**
-     * Convert $file to a WebP of the rule's size in $folder (made when missing), under a temporary dot-name
+     * Re-encode $file, which must be exactly the rule's size, as a WebP in $folder (made when missing), under a
+     * temporary dot-name
      * @param UploadedFile $file
      * @param array        $rule   The used-for's Config\ImageUpload::$usedFor entry
      * @param string       $folder From folderOf()
@@ -63,7 +65,7 @@ class UploadedImage
         }
         $temp = $folder . '.' . $name . '.' . bin2hex(random_bytes(6)) . '.webp';
         try {
-            service('imageProcessor')->convert($file->getTempName(), $temp, $rule['width'], $rule['height'], config(ImageUploadConfig::class)->quality);
+            service('imageProcessor')->reencode($file->getTempName(), $temp, $rule['width'], $rule['height'], config(ImageUploadConfig::class)->quality);
         } catch (RuntimeException $e) {
             @unlink($temp);
 
@@ -74,7 +76,7 @@ class UploadedImage
     }
 
     /**
-     * The 422 for an image convert() turned down, or null for any other failure (a 500 for the caller to log)
+     * The 422 for an image reencode() turned down, or null for any other failure (a 500 for the caller to log)
      * @param RuntimeException $e    From convertToTemp()
      * @param array            $rule The used-for's entry, for the size in the message
      * @return ResponseInterface|null
@@ -82,7 +84,7 @@ class UploadedImage
     public static function conversionRefusal(RuntimeException $e, array $rule): ?ResponseInterface
     {
         return match ($e->getMessage()) {
-            ImageProcessor::ERROR_TOO_SMALL  => ApiResponse::error(lang('ImageUpload.tooSmall', [$rule['width'], $rule['height']]), 422),
+            ImageProcessor::ERROR_WRONG_SIZE => ApiResponse::error(lang('ImageUpload.wrongSize', [$rule['width'], $rule['height']]), 422),
             ImageProcessor::ERROR_UNREADABLE => ApiResponse::error(lang('ImageUpload.unreadable'), 422),
             default                          => null,
         };

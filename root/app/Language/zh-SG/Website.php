@@ -24,7 +24,7 @@ return [
     'tooManyFeatured'   => '最多选择 {0} 个。',
     'duplicateFeatured' => '有产品或服务被选择了不止一次。',
     'featuredNotFound'  => '请选择这家企业的有效产品或服务。',
-    'logoTooSmall'      => '标志的短边至少需要 {0} 像素。',
+    'logoWrongSize'     => '标志必须正好是 {0} × {1} 或 {2} × {3} 像素。请重新选择。',
     'logoFailed'        => '无法保存标志。请再试一次。',
     'logoUploaded'      => '标志已上传。',
     'logoDeleted'       => '标志已移除。',

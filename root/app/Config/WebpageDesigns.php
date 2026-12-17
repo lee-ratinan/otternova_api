@@ -13,7 +13,7 @@ use CodeIgniter\Config\BaseConfig;
  *   (cards, figures, steps) are numbered slots, {item}_{n}_{field}; the view shows item n when it has any text
  * - texts:  slot_code => [max: the longest it may be, required: needed in the default language, multiline: keeps
  *   its line breaks (all other whitespace is collapsed)]
- * - images: slot_code => [width, height: the size every upload is cropped to (smaller originals are refused), min,
+ * - images: slot_code => [width, height: the exact size every upload must be (the browser crops it), min,
  *   max: how many the slot has, max null being as many as the plan's PlanLimits::IMAGE_PER_WEBPAGE leaves]
  * - sample: language_code => slot_code => text, what the design preview (Mart::design) shows before the business
  *   has written anything; a language with none shows en-US's. The preview shows grey boxes of the image sizes.

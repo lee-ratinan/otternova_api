@@ -123,8 +123,8 @@ class Promotions extends BaseController
 
     /**
      * POST /client/promotion/image-upload, multipart/form-data { business_slug, language_code, image }
-     * Makes the image the popup of the promotion in that language: centre-cropped to 7:5 and saved at 700x500, an
-     * original smaller than that being refused. A new file name each time; the image it had is deleted. A language
+     * Makes the image the popup of the promotion in that language: cropped by the browser to exactly 700x500,
+     * any other size being refused. A new file name each time; the image it had is deleted. A language
      * other than the default needs the default's image first (409).
      * 403 on a plan without PlanLimits::PROMOTION; 404 when the business has no promotion.
      * @return ResponseInterface As show()'s

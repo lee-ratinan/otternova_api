@@ -24,7 +24,7 @@ return [
     'tooManyFeatured'   => 'Silakan pilih paling banyak {0}.',
     'duplicateFeatured' => 'Ada produk atau layanan yang dipilih lebih dari sekali.',
     'featuredNotFound'  => 'Silakan pilih produk atau layanan aktif dari bisnis ini.',
-    'logoTooSmall'      => 'Logo harus minimal {0} piksel pada sisi terpendeknya.',
+    'logoWrongSize'     => 'Logo harus tepat {0} × {1} atau {2} × {3} piksel. Silakan pilih lagi.',
     'logoFailed'        => 'Tidak dapat menyimpan logo. Silakan coba lagi.',
     'logoUploaded'      => 'Logo diunggah.',
     'logoDeleted'       => 'Logo dihapus.',
