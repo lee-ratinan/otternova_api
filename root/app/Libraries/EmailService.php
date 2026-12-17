@@ -28,7 +28,7 @@ class EmailService
     public const TYPE_ORDER_HISTORY_LINK   = 'order_history_link';   // to the customer: the link into their order history at a business
 
     /** In beta, only these domains (lowercase, without "@") get real emails */
-    private const BETA_ALLOWED_DOMAINS = ['otternova.com'];
+    private const BETA_ALLOWED_DOMAINS     = ['otternova.com'];
 
     /** In beta, these known testers (lowercase) also get real emails */
     private const BETA_ALLOWED_EMAILS = [
@@ -40,6 +40,8 @@ class EmailService
     private const BETA_REDIRECT_DOMAINS = [
         'eikin.otternova.com' => 'lee.ratinan@gmail.com',
         'tat.otternova.com'   => 'tattananan.boss@gmail.com',
+        'fauzi.otternova.com' => 'lee.ratinan@gmail.com',
+        'jate.otternova.com'  => 'lee.ratinan@gmail.com'
     ];
 
     private const TEMPLATE = 'email/template-v1';
