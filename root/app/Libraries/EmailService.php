@@ -40,7 +40,7 @@ class EmailService
     private const BETA_REDIRECT_DOMAINS = [
         'eikin.otternova.com' => 'lee.ratinan@gmail.com',
         'tat.otternova.com'   => 'tattananan.boss@gmail.com',
-        'fauzi.otternova.com' => 'lee.ratinan@gmail.com',
+        'fauzi.otternova.com' => 'hamamul.fauzi@gmail.com',
         'jate.otternova.com'  => 'lee.ratinan@gmail.com'
     ];
 
