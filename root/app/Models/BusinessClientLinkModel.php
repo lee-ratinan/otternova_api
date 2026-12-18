@@ -527,6 +527,47 @@ class BusinessClientLinkModel extends Model
     }
 
     /**
+     * The people of the business for the admin search box (App\Controllers\Search): those whose full name holds every
+     * word of $search (at most SalesOrderModel::MAX_SEARCH_WORDS of them), the one named exactly first, then those
+     * whose name starts with $search, then the others by name. A terminated one only with $archived. Nothing private
+     * (salary, notes, contact details) is searched or returned.
+     * @param int    $businessId
+     * @param string $search
+     * @param int    $start
+     * @param int    $length
+     * @param bool   $archived
+     * @return array{total: int, rows: list<array{uid: string, full_name: string, client_role: string, client_status: string}>}
+     */
+    public function searchStaff(int $businessId, string $search, int $start, int $length, bool $archived): array
+    {
+        $search  = trim($search);
+        $builder = $this->db->table($this->table . ' l')
+            ->join('client_master c', 'c.id = l.client_id')
+            ->join('auth_master a', 'a.id = c.auth_id')
+            ->where('l.business_id', $businessId);
+        if (! $archived) {
+            $builder->where('l.client_status', self::STATUS_ACTIVE);
+        }
+        $words = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach (array_slice(array_values(array_unique($words)), 0, SalesOrderModel::MAX_SEARCH_WORDS) as $word) {
+            $builder->like('a.full_name', $word);
+        }
+        $total  = $builder->countAllResults(false);
+        $exact  = $this->db->escape($search);
+        $prefix = $this->db->escape($this->db->escapeLikeString($search) . '%');
+        $rows   = $builder
+            ->select('a.uid, a.full_name, l.client_role, l.client_status')
+            ->orderBy("CASE WHEN a.full_name = {$exact} THEN 0 WHEN a.full_name LIKE {$prefix} ESCAPE '!' THEN 1 ELSE 2 END", '', false)
+            ->orderBy('a.full_name')
+            ->orderBy('a.id')
+            ->limit($length, $start)
+            ->get()
+            ->getResultArray();
+
+        return ['total' => $total, 'rows' => $rows];
+    }
+
+    /**
      * Everyone ever linked to a business, for the Otternova staff (the Admin app): their sign-in email and account
      * status, their role and dates there, and the names of the stores they work in now and the services they give.
      * No national ID, birth date, notes or salary; only public keys go out (uid).

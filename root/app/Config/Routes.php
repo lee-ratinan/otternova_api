@@ -567,5 +567,9 @@ $routes->group('v1', static function (RouteCollection $routes) {
         $routes->post('customer', 'Customers::show');
         $routes->post('customer-note/create', 'Customers::createNote');
         $routes->post('customer-note/delete', 'Customers::deleteNote');
+        // the search box of every page: the orders, customers, products and services and people of a business that
+        // match a query, across its stores; any of its active clients, products and services and people its owners
+        // and managers only; see App\Controllers\Search
+        $routes->post('search', 'Search::search');
     });
 });

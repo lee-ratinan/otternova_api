@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\ActivityLog;
+use App\Libraries\Money;
 use CodeIgniter\Model;
 use Throwable;
 
@@ -123,6 +124,58 @@ class ArtifactMasterModel extends Model
 
             return self::withPrices($row);
         }, $rows);
+    }
+
+    /**
+     * The business's products and services for the admin search box (App\Controllers\Search): those whose name, in
+     * any language it is written in, or a variant's SKU holds every word of $search (at most
+     * SalesOrderModel::MAX_SEARCH_WORDS of them). The one named exactly first, then those whose name starts with
+     * $search, then the others by name. A discontinued one only with $archived.
+     * @param int    $businessId
+     * @param string $search
+     * @param int    $start
+     * @param int    $length
+     * @param bool   $archived
+     * @return array{total: int, rows: list<array{public_id: string, artifact_name: string, artifact_type: string,
+     *   artifact_status: string, price_active_lowest: string}>}
+     */
+    public function searchOfBusiness(int $businessId, string $search, int $start, int $length, bool $archived): array
+    {
+        $search  = trim($search);
+        $builder = $this->db->table($this->table . ' a')->where('a.business_id', $businessId);
+        if (! $archived) {
+            $builder->where('a.artifact_status !=', self::STATUS_DISCONTINUED);
+        }
+        $translations = $this->db->prefixTable('artifact_master_translation');
+        $variants     = $this->db->prefixTable(self::VARIANTS);
+        $words        = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach (array_slice(array_values(array_unique($words)), 0, SalesOrderModel::MAX_SEARCH_WORDS) as $word) {
+            $like = $this->db->escape('%' . $this->db->escapeLikeString($word) . '%');
+            $builder->groupStart()
+                ->like('a.artifact_name', $word)
+                ->orWhere("EXISTS (SELECT 1 FROM {$translations} t WHERE t.artifact_id = a.id AND t.artifact_name LIKE {$like} ESCAPE '!')", null, false)
+                ->orWhere("EXISTS (SELECT 1 FROM {$variants} v WHERE v.artifact_id = a.id AND v.sku LIKE {$like} ESCAPE '!')", null, false)
+                ->groupEnd();
+        }
+        $total  = $builder->countAllResults(false);
+        $exact  = $this->db->escape($search);
+        $prefix = $this->db->escape($this->db->escapeLikeString($search) . '%');
+        $rows   = $builder
+            ->select('a.public_id, a.artifact_name, a.artifact_type, a.artifact_status, a.price_active_lowest')
+            ->orderBy("CASE WHEN a.artifact_name = {$exact} THEN 0 WHEN a.artifact_name LIKE {$prefix} ESCAPE '!' THEN 1 ELSE 2 END", '', false)
+            ->orderBy('a.artifact_name')
+            ->orderBy('a.id')
+            ->limit($length, $start)
+            ->get()
+            ->getResultArray();
+
+        return ['total' => $total, 'rows' => array_map(static fn (array $row): array => [
+            'public_id'           => $row['public_id'],
+            'artifact_name'       => $row['artifact_name'],
+            'artifact_type'       => $row['artifact_type'],
+            'artifact_status'     => $row['artifact_status'],
+            'price_active_lowest' => Money::format($row['price_active_lowest']),
+        ], $rows)];
     }
 
     /**
