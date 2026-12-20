@@ -23,6 +23,7 @@ return [
     'terminationInFuture'    => '離職日期不能是未來的日期。',
     'emailInvalid'           => '請輸入有效的電子郵件地址。',
     'roleInvalid'            => '請選擇角色。',
+    'ownRole'                => '您無法變更自己的角色。',
     'accountNotFound'        => '沒有帳號使用此電子郵件地址。請改為邀請對方。',
     'accountExists'          => '此電子郵件地址已有帳號。請改為直接新增對方。',
     'useRehire'              => '此人曾在這間商家工作。請改為從其頁面重新僱用。',

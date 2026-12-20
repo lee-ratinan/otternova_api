@@ -23,6 +23,7 @@ return [
     'terminationInFuture'    => 'Tarikh tamat perkhidmatan tidak boleh pada masa hadapan.',
     'emailInvalid'           => 'Sila masukkan alamat e-mel yang sah.',
     'roleInvalid'            => 'Sila pilih peranan.',
+    'ownRole'                => 'Anda tidak boleh menukar peranan anda sendiri.',
     'accountNotFound'        => 'Tiada akaun dengan alamat e-mel ini. Sila jemput mereka.',
     'accountExists'          => 'Alamat e-mel ini sudah mempunyai akaun. Sila tambah mereka.',
     'useRehire'              => 'Orang ini pernah bekerja di perniagaan ini. Sila ambil mereka bekerja semula dari halaman mereka.',

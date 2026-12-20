@@ -17,6 +17,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Config\Auth as AuthConfig;
 use Config\PlanLimits;
 use DateTimeImmutable;
+use RuntimeException;
 use stdClass;
 use Throwable;
 
@@ -121,9 +122,10 @@ class Employees extends BaseController
     }
 
     /**
-     * POST /client/employee/edit { business_slug, uid, account: {...}, profile: {...}, link: {owner_notes} }
+     * POST /client/employee/edit { business_slug, uid, account: {...}, profile: {...}, link: {client_role, owner_notes} }
      * Updates the account of someone linked to that business: only the OWNER_EDIT_* fields are written, anything
      * else is ignored; a field left out keeps its value. See AccountForm::forBusinessOwnerEdit() for the checks.
+     * link.client_role is their role in the business: anyone's but the caller's own, while they work there.
      * link.owner_notes is the business's own notes about them (business_client_link); empty clears them.
      * @return ResponseInterface
      */
@@ -138,15 +140,24 @@ class Employees extends BaseController
         $profileIn = is_array($input['profile'] ?? null) ? $input['profile'] : [];
         $linkIn    = is_array($input['link'] ?? null) ? $input['link'] : [];
         [$notes, $notesError] = $this->ownerNotes($linkIn, $link);
+        [$role, $roleError]   = $this->newRole($linkIn, $link, $record['account']['uid'] === $this->callerUid());
 
         try {
             $result = (new AccountForm())->forBusinessOwnerEdit($record, $accountIn, $profileIn, $this->callerUid());
-            $errors = $result['errors'] + ($notesError === null ? [] : ['link.owner_notes' => $notesError]);
+            $errors = $result['errors'] + ($roleError === null ? [] : ['link.client_role' => $roleError])
+                + ($notesError === null ? [] : ['link.owner_notes' => $notesError]);
             if ($errors !== []) {
                 return ApiResponse::error(lang('Employee.invalidFields'), 422, $errors);
             }
-            model(BusinessClientLinkModel::class)->saveOwnerNotes($link, $notes, $this->actorId(),
-                fn () => model(AuthAccountModel::class)->updateWithProfile($record, $result['account'], $result['profile'], $this->actorId()));
+            $links = model(BusinessClientLinkModel::class);
+            // all in one transaction
+            $links->saveOwnerNotes($link, $notes, $this->actorId(), function () use ($links, $link, $role, $record, $result) {
+                // the caller is another active owner, so this is refused only if they lost that role meanwhile
+                if ($role !== $link['client_role'] && ! $links->changeRole($link, $role, $this->actorId())) {
+                    throw new RuntimeException('The role change would leave the business without an active owner');
+                }
+                model(AuthAccountModel::class)->updateWithProfile($record, $result['account'], $result['profile'], $this->actorId());
+            });
         } catch (Throwable $e) {
             log_message('error', $endpoint . ': {message}', ['message' => $e->getMessage()]);
 
@@ -486,6 +497,30 @@ class Employees extends BaseController
         }
 
         return [$record, $link, null, $input];
+    }
+
+    /**
+     * link.client_role of the request; left out, the stored role stays
+     * @param array $linkIn The request's "link"
+     * @param array $stored The business_client_link row
+     * @param bool  $isSelf The link is the caller's own
+     * @return array{0: string, 1: string|null} [the role to save, null] or [the stored role, error message]
+     */
+    private function newRole(array $linkIn, array $stored, bool $isSelf): array
+    {
+        if (! array_key_exists('client_role', $linkIn)) {
+            return [$stored['client_role'], null];
+        }
+        $role  = is_string($linkIn['client_role']) ? strtoupper(trim($linkIn['client_role'])) : '';
+        $error = match (true) {
+            ! in_array($role, self::ALL_ROLES, true)                              => lang('Employee.roleInvalid'),
+            $role === $stored['client_role']                                      => null,
+            $isSelf                                                               => lang('Employee.ownRole'),
+            $stored['client_status'] !== BusinessClientLinkModel::STATUS_ACTIVE   => lang('Employee.alreadyTerminated'),
+            default                                                               => null,
+        };
+
+        return $error === null ? [$role, null] : [$stored['client_role'], $error];
     }
 
     /**

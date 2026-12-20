@@ -23,6 +23,7 @@ return [
     'terminationInFuture'    => 'The termination date cannot be in the future.',
     'emailInvalid'           => 'Please enter a valid email address.',
     'roleInvalid'            => 'Please choose a role.',
+    'ownRole'                => 'You cannot change your own role.',
     'accountNotFound'        => 'No account has this email address. Please invite them instead.',
     'accountExists'          => 'This email address already has an account. Please add them instead.',
     'useRehire'              => 'This person worked at this business before. Please rehire them from their page instead.',

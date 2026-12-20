@@ -23,6 +23,7 @@ return [
     'terminationInFuture'    => '종료일은 미래일 수 없습니다.',
     'emailInvalid'           => '올바른 이메일 주소를 입력해 주세요.',
     'roleInvalid'            => '역할을 선택해 주세요.',
+    'ownRole'                => '본인의 역할은 변경할 수 없습니다.',
     'accountNotFound'        => '이 이메일 주소로 된 계정이 없습니다. 대신 초대해 주세요.',
     'accountExists'          => '이 이메일 주소로 된 계정이 이미 있습니다. 대신 추가해 주세요.',
     'useRehire'              => '이 사람은 이전에 이 비즈니스에서 일한 적이 있습니다. 대신 해당 페이지에서 재고용해 주세요.',

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Libraries\BookingWindow;
+use App\Libraries\CancelPolicy;
 use CodeIgniter\Model;
 use Config\Mart as MartConfig;
 
@@ -138,6 +140,10 @@ class MartCatalogModel extends Model
                         'unit'  => $business['service_charge_unit'],
                     ],
                 ],
+                // whether it has a service to book; booking and cancellation are about those only
+                'offers_services' => $this->cardQuery($businessId)->where('a.artifact_type', ArtifactMasterModel::TYPE_SERVICE)->countAllResults() > 0,
+                'booking'         => $this->bookingOf($business),
+                'cancellation'    => $this->cancellationOf($business),
                 // whether it has a staff page: someone active shows their profile (business_client_link.show_profile)
                 'shows_staff'   => $this->db->table('business_client_link')->where('business_id', $businessId)
                     ->where('client_status', BusinessClientLinkModel::STATUS_ACTIVE)->where('show_profile', 'Y')->countAllResults() > 0,
@@ -402,6 +408,47 @@ class MartCatalogModel extends Model
             ->get()->getResultArray();
 
         return array_values($this->toCards($rows, $language));
+    }
+
+    /**
+     * When customers may book an appointment (App\Libraries\BookingWindow), in the shape of /mart/slots' rule; a
+     * service may have its own rule instead
+     * @return array{horizon_days: int, notice_unit: string, notice_value: int, notice_time: string|null} notice_time as HH:MM
+     */
+    private function bookingOf(array $business): array
+    {
+        $rule = BookingWindow::effective($business);
+
+        return [
+            'horizon_days' => $rule['booking_horizon_days'],
+            'notice_unit'  => $rule['booking_notice_unit'],
+            'notice_value' => $rule['booking_notice_value'],
+            'notice_time'  => $rule['booking_notice_time'] === null ? null : substr($rule['booking_notice_time'], 0, 5),
+        ];
+    }
+
+    /**
+     * Until when a booking may be cancelled for free, and what cancelling later or not coming costs
+     * (App\Libraries\CancelPolicy); a fee's value as "10.00", in percent (unit P) or currency_code (F)
+     * @return array{notice_unit: string, notice_value: int, notice_time: string|null, late_allowed: bool,
+     *         late_fee: array{value: string, unit: string}, no_show_fee: array{value: string, unit: string}}
+     */
+    private function cancellationOf(array $business): array
+    {
+        $time = BookingWindow::normalizeTime($business['cancel_notice_time']);
+        $fee  = static fn (string $kind): array => [
+            'value' => number_format((float) $business[$kind . '_fee_value'], 2, '.', ''),
+            'unit'  => $business[$kind . '_fee_unit'],
+        ];
+
+        return [
+            'notice_unit'  => $business['cancel_notice_unit'],
+            'notice_value' => (int) $business['cancel_notice_value'],
+            'notice_time'  => $time === null ? null : substr($time, 0, 5),
+            'late_allowed' => $business['late_cancel_allowed'] === 'Y',
+            'late_fee'     => $fee(CancelPolicy::LATE_CANCEL),
+            'no_show_fee'  => $fee(CancelPolicy::NO_SHOW),
+        ];
     }
 
     /**

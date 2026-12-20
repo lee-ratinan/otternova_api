@@ -23,6 +23,7 @@ return [
     'terminationInFuture'    => 'Tanggal berhenti tidak boleh di masa depan.',
     'emailInvalid'           => 'Silakan masukkan alamat email yang valid.',
     'roleInvalid'            => 'Silakan pilih peran.',
+    'ownRole'                => 'Anda tidak dapat mengubah peran Anda sendiri.',
     'accountNotFound'        => 'Tidak ada akun dengan alamat email ini. Silakan undang mereka.',
     'accountExists'          => 'Alamat email ini sudah memiliki akun. Silakan tambahkan mereka.',
     'useRehire'              => 'Orang ini pernah bekerja di bisnis ini. Silakan pekerjakan kembali dari halamannya.',

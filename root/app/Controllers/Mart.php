@@ -72,7 +72,10 @@ class Mart extends BaseController
     /**
      * GET /mart/site?business_slug=&lang=
      * { language, languages: [{code, name}], business: {slug, name, slogan (in the language, or null), description, country_code, currency_code,
-     *   contact: {...}, social_links: [{platform, name, url}] (in order), audience: {...}, shows_staff (has a staff page, see staff()), rating: {average, count, breakdown}}, theme: {colors: {...}, fonts: {heading,
+     *   contact: {...}, social_links: [{platform, name, url}] (in order), audience: {...}, charges: {...},
+     *   offers_services (has a service to book), booking: {horizon_days, notice_unit, notice_value, notice_time},
+     *   cancellation: {notice_unit, notice_value, notice_time, late_allowed, late_fee: {value, unit}, no_show_fee: {value, unit}},
+     *   shows_staff (has a staff page, see staff()), rating: {average, count, breakdown}}, theme: {colors: {...}, fonts: {heading,
      *   nav, default: {name, query} or null}, google_fonts_url, logo: {url, shape} or null}, meta: {title, description,
      *   keywords}, hero: {badge, headline, paragraph},
      *   terms: {staff: {one, other}, participant: {one, other}} (each the business's word or null), featured: {best_sellers, trending, highest_rated: [card]},

@@ -23,6 +23,7 @@ return [
     'terminationInFuture'    => '离职日期不能是将来的日期。',
     'emailInvalid'           => '请输入有效的电邮地址。',
     'roleInvalid'            => '请选择角色。',
+    'ownRole'                => '您不能更改自己的角色。',
     'accountNotFound'        => '没有账户使用此电邮地址。请改为邀请对方。',
     'accountExists'          => '此电邮地址已有账户。请改为直接添加对方。',
     'useRehire'              => '此人曾在这家企业工作。请改为从其页面重新雇用。',
