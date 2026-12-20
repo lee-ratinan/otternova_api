@@ -47,6 +47,7 @@ class Websites extends BaseController
         'hero_badge'       => 48,
         'hero_headline'    => 120,
         'hero_paragraph'   => 500,
+        'business_slogan'  => 80, // under the business name in the footer (AddWebsiteSlogan)
         // what the business calls its staff and the people a booking is for (AddWebsiteTerms)
         'staff_term_one'         => 40,
         'staff_term_other'       => 40,
@@ -91,8 +92,8 @@ class Websites extends BaseController
      * Saves the parts sent; a part left out stays as it is.
      * - colors: {background_color, default_color, heading_color, accent_color, surface_color, contrast_color}, each #rrggbb
      * - languages: [{language_code, heading_font, nav_font, default_font, meta_title, meta_description, meta_keywords,
-     *   hero_badge, hero_headline, hero_paragraph, staff_term_one, staff_term_other, participant_term_one,
-     *   participant_term_other}, ...], at least one, each language once, the default first; replaces the languages
+     *   hero_badge, hero_headline, hero_paragraph, business_slogan, staff_term_one, staff_term_other,
+     *   participant_term_one, participant_term_other}, ...], at least one, each language once, the default first; replaces the languages
      *   the pages had. The texts are optional, empty being none; the terms are words without < > & " or `.
      *   More than the plan's PlanLimits::WEB_LANGUAGES is refused with 409 (errors.languages), unless every one of
      *   them is a language the pages have already.

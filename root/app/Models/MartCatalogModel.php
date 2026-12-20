@@ -103,6 +103,7 @@ class MartCatalogModel extends Model
                 'slug'          => $business['business_slug'],
                 'is_open'       => $business['is_business_open'] === BusinessMasterModel::OPEN, // closed: the shop pages say so, and take no order
                 'name'          => $name,
+                'slogan'        => $settings['business_slogan'] ?? null, // in $language, under the name in the footer
                 'description'   => $business['business_description'],
                 'country_code'  => $business['country_code'],
                 'currency_code' => $business['currency_code'],
