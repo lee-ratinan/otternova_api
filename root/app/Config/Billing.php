@@ -40,7 +40,11 @@ class Billing extends BaseConfig
     /** Days a business has to pay the top-up invoice of a withheld tax whose certificate never came */
     public int $whtTopUpDueDays = 14;
 
-    /** Shown to a business paying by PromptPay (payment_method promptpay) */
+    /**
+     * Shown to a business paying by PromptPay (payment_method promptpay), and paid by the QR of an unpaid invoice:
+     * a mobile number (10 digits) or a bill payment biller ID (15 digits). The QR generator takes no other ID, such as
+     * a tax ID (13 digits). See App\Libraries\DocumentRenderer
+     */
     public string $promptPayId = '';
 
     /** Shown to a business paying by bank transfer (payment_method bank_transfer) */
@@ -56,12 +60,6 @@ class Billing extends BaseConfig
 
     /** Seconds to wait for the QR generator before the invoice is sent without its QR */
     public int $qrGeneratorTimeout = 5;
-
-    /**
-     * The biller ID of PromptPay bill payment, in the QR of an unpaid invoice.
-     * TODO: a dummy until the bank account is opened and the bank gives the real one
-     */
-    public string $promptPayBillerId = '012345678901234';
 
     public function __construct()
     {

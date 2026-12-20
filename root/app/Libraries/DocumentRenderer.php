@@ -360,8 +360,8 @@ class DocumentRenderer
     }
 
     /**
-     * The PromptPay bill payment QR of an invoice from the QR generator, as a data URI; null when there is no
-     * generator or it fails. Its parameters are POSTed as a form.
+     * The PromptPay QR of an invoice from the QR generator, as a data URI; null when there is no generator or no
+     * PromptPay ID it can take, or when it fails. Its parameters are POSTed as a form.
      * @param array{invoice_no: string, amount: string} $request From the frozen content
      * @return string|null
      */
@@ -374,16 +374,19 @@ class DocumentRenderer
 
             return null;
         }
+        $recipient = self::qrRecipient($config->promptPayId, $request['invoice_no']);
+        if ($recipient === null) {
+            log_message('error', 'billing.promptPayId is not a mobile number (10 digits) or a biller ID (15 digits): no QR for invoice {invoice}', ['invoice' => $request['invoice_no']]);
+
+            return null;
+        }
         try {
             $response = service('curlrequest')->post($link, [
                 'form_params' => [
-                    'countryCode'                => 'TH',
-                    'pointOfInitiation'          => 'DYNAMIC',
-                    'merchantAccountInformation' => 'BILL_PAYMENT',
-                    'billerId'                   => $config->promptPayBillerId,
-                    'ref1'                       => $request['invoice_no'],
-                    'transactionAmount'          => $request['amount'],
-                ],
+                    'countryCode'       => 'TH',
+                    'pointOfInitiation' => 'DYNAMIC',
+                    'transactionAmount' => $request['amount'],
+                ] + $recipient,
                 'timeout'     => $config->qrGeneratorTimeout,
                 'http_errors' => false,
             ]);
@@ -401,6 +404,24 @@ class DocumentRenderer
         }
 
         return 'data:' . $type . ';base64,' . base64_encode($body);
+    }
+
+    /**
+     * Who the QR pays, as the QR generator takes it, by the length of the PromptPay ID: a mobile number (10 digits) is
+     * sent in E.164 format; a biller ID (15 digits) is a bill payment, which carries the invoice number as its reference
+     * @param string $promptPayId Spaces and dashes allowed
+     * @param string $invoiceNo
+     * @return array<string, string>|null Null when the ID is neither
+     */
+    private static function qrRecipient(string $promptPayId, string $invoiceNo): ?array
+    {
+        $id = (string) preg_replace('/[\s-]+/', '', $promptPayId);
+
+        return match (1) {
+            preg_match('/^0\d{9}$/D', $id) => ['merchantAccountInformation' => 'PROMPTPAY_ID', 'phoneNumber' => '+66' . substr($id, 1)],
+            preg_match('/^\d{15}$/D', $id) => ['merchantAccountInformation' => 'BILL_PAYMENT', 'billerId' => $id, 'ref1' => $invoiceNo],
+            default                        => null,
+        };
     }
 
     /**
