@@ -30,6 +30,12 @@ class BusinessClientLinkModel extends Model
     public const DEFAULT_YES = 'Y';
     public const DEFAULT_NO  = 'N';
 
+    /**
+     * ORDER BY for the default business first. Not the bare column: MySQL sorts ENUM('Y', 'N') by position, so DESC
+     * puts N first there (SQLite, which the tests run on, sorts it as text).
+     */
+    private const DEFAULT_FIRST = "CASE WHEN l.is_default_business = 'Y' THEN 0 ELSE 1 END";
+
     protected $table            = 'business_client_link';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -143,7 +149,7 @@ class BusinessClientLinkModel extends Model
             ->join('business_master b', 'b.id = l.business_id')
             ->where('l.client_id', $clientId)
             ->where('l.client_status', self::STATUS_ACTIVE)
-            ->orderBy('l.is_default_business', 'DESC') // Y before N
+            ->orderBy(self::DEFAULT_FIRST, '', false)
             ->orderBy('b.business_name')
             ->get()
             ->getResultArray();
@@ -213,7 +219,7 @@ class BusinessClientLinkModel extends Model
             $builder->where('l.business_id', $businessId);
         }
         $row = $builder
-            ->orderBy('l.is_default_business', 'DESC') // Y before N
+            ->orderBy(self::DEFAULT_FIRST, '', false)
             ->orderBy('l.id')
             ->limit(1)
             ->get()
