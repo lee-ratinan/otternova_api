@@ -10,6 +10,7 @@ return [
     'artifactNotFound' => '没有这个产品或服务。',
     'categoryNotFound' => '没有这个类别。',
     'loadFailed'       => '无法加载页面。请再试一次。',
+    'searchThrottled'  => '搜索次数过多。请稍候一分钟再试。',
     'invalidQuery'     => '部分筛选条件无效。',
     'invalidIds'       => 'ids 必须是以逗号分隔的公开 ID。',
     'tooManyIds'       => '每次最多 {0} 个公开 ID。',

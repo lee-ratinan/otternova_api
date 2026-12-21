@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\AccountForm;
 use App\Libraries\ApiResponse;
+use App\Libraries\EmailMatch;
 use App\Libraries\EmailService;
 use App\Models\AuthAccountModel;
 use App\Models\AuthMasterModel;
@@ -481,7 +482,7 @@ class Employees extends BaseController
 
         return $db->table('auth_master')
             ->select('id, uid, email_address, full_name, avatar_path, account_type')
-            ->where('LOWER(email_address) = ' . $db->escape(mb_strtolower($email)), null, false)
+            ->where(EmailMatch::condition($db, 'email_address', $email), null, false)
             ->get()
             ->getRowArray();
     }

@@ -10,6 +10,7 @@ return [
     'artifactNotFound' => '沒有這個商品或服務。',
     'categoryNotFound' => '沒有這個分類。',
     'loadFailed'       => '無法載入頁面。請再試一次。',
+    'searchThrottled'  => '搜尋次數過多。請稍候一分鐘再試。',
     'invalidQuery'     => '部分篩選條件無效。',
     'invalidIds'       => 'ids 必須是以逗號分隔的公開 ID。',
     'tooManyIds'       => '每次最多 {0} 個公開 ID。',

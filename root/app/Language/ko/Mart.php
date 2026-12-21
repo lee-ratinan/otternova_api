@@ -10,6 +10,7 @@ return [
     'artifactNotFound' => '해당 상품 또는 서비스가 없습니다.',
     'categoryNotFound' => '해당 카테고리가 없습니다.',
     'loadFailed'       => '페이지를 불러오지 못했습니다. 다시 시도해 주세요.',
+    'searchThrottled'  => '검색 횟수가 너무 많습니다. 1분 후에 다시 시도해 주세요.',
     'invalidQuery'     => '일부 필터가 올바르지 않습니다.',
     'invalidIds'       => 'ids는 쉼표로 구분된 공개 ID여야 합니다.',
     'tooManyIds'       => '공개 ID는 한 번에 최대 {0}개까지 가능합니다.',

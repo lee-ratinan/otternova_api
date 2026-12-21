@@ -10,6 +10,7 @@ return [
     'artifactNotFound' => 'Produk atau layanan tersebut tidak ada.',
     'categoryNotFound' => 'Kategori tersebut tidak ada.',
     'loadFailed'       => 'Halaman tidak dapat dimuat. Silakan coba lagi.',
+    'searchThrottled'  => 'Terlalu banyak pencarian. Silakan tunggu sebentar lalu coba lagi.',
     'invalidQuery'     => 'Beberapa filter tidak valid.',
     'invalidIds'       => 'ids harus berupa ID publik yang dipisahkan dengan koma.',
     'tooManyIds'       => 'Paling banyak {0} ID publik sekaligus.',

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\ApiResponse;
+use App\Libraries\EmailMatch;
 use App\Libraries\EmailService;
 use App\Models\AuthAccountModel;
 use App\Models\AuthActivationModel;
@@ -678,7 +679,7 @@ class Auth extends BaseController
         $db = db_connect();
 
         return $db->table('auth_master')->select('id, account_type')
-            ->where('LOWER(email_address) = ' . $db->escape($invitation['email_address']), null, false)
+            ->where(EmailMatch::condition($db, 'email_address', $invitation['email_address']), null, false)
             ->get()->getRowArray();
     }
 

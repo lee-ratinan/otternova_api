@@ -10,6 +10,7 @@ return [
     'artifactNotFound' => 'There is no such product or service.',
     'categoryNotFound' => 'There is no such category.',
     'loadFailed'       => 'The page could not be loaded. Please try again.',
+    'searchThrottled'  => 'Too many searches. Please wait a minute and try again.',
     'invalidQuery'     => 'Some of the filters are not valid.',
     'invalidIds'       => 'ids must be public IDs separated by commas.',
     'tooManyIds'       => 'At most {0} public IDs at once.',

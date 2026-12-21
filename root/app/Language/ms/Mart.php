@@ -10,6 +10,7 @@ return [
     'artifactNotFound' => 'Produk atau perkhidmatan tersebut tidak wujud.',
     'categoryNotFound' => 'Kategori tersebut tidak wujud.',
     'loadFailed'       => 'Halaman tidak dapat dimuatkan. Sila cuba lagi.',
+    'searchThrottled'  => 'Terlalu banyak carian. Sila tunggu seminit dan cuba lagi.',
     'invalidQuery'     => 'Sesetengah penapis tidak sah.',
     'invalidIds'       => 'ids mestilah ID awam yang dipisahkan dengan koma.',
     'tooManyIds'       => 'Paling banyak {0} ID awam pada satu masa.',

@@ -102,7 +102,8 @@ class Mart extends BaseController
      * GET /mart/search?q=&lang=&page=
      * The businesses of the marketplace whose name (in any language it is named in) or tags hold every word of q
      * (App\Models\BusinessSearchModel), best matches first, a page at a time; names in lang when the business has one.
-     * Not cached: it is across every business, and MartCache keeps answers by business.
+     * Cached by MartCache::rememberSearch() for Config\Mart::$searchCacheTtl, or until any business's mart pages
+     * change; an address may search Config\Mart::$searchMaxPerIpPerMinute times a minute, then gets 429.
      * { query (the words looked for), businesses: [{slug, name, description, country_code, logo: {url, shape}|null,
      *   tags: [name], rating: {average, count}, age_restricted}], total, page, per_page, pages }; no businesses for a
      *   q with no words
@@ -114,8 +115,18 @@ class Mart extends BaseController
         $lang = $this->request->getGet('lang');
         $lang = is_string($lang) && array_key_exists($lang, listLanguages()) ? $lang : 'en-US';
         $page = filter_var($this->request->getGet('page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
+        $q    = is_string($q) ? $q : '';
         try {
-            return ApiResponse::success(model(BusinessSearchModel::class)->search(is_string($q) ? $q : '', $lang, $page));
+            $words = BusinessSearchModel::wordsOf($q);
+            if ($words === []) {
+                return ApiResponse::success(model(BusinessSearchModel::class)->search($q, $lang, $page)); // nothing to look for: no query runs
+            }
+            if ($this->isSearchThrottled()) {
+                return ApiResponse::error(lang('Mart.searchThrottled'), 429);
+            }
+
+            return ApiResponse::success(service('martCache')->rememberSearch([$words, $lang, $page],
+                static fn (): array => model(BusinessSearchModel::class)->search($q, $lang, $page)));
         } catch (Throwable $e) {
             log_message('error', 'v1/mart/search: {message}', ['message' => $e->getMessage()]);
 
@@ -860,6 +871,17 @@ class Mart extends BaseController
      * @param callable(array, string, array): ResponseInterface $answer given business_master, the language answered
      *                                                                   in, and the body
      */
+    /** Counts this search against the address's allowance for the minute; true once it is used up */
+    private function isSearchThrottled(): bool
+    {
+        $cache = service('cache');
+        $key   = 'mart_search_ip_' . intdiv(time(), MINUTE) . '_' . hash('sha256', $this->request->getIPAddress());
+        $count = (int) ($cache->get($key) ?? 0) + 1;
+        $cache->save($key, $count, 2 * MINUTE);
+
+        return $count > config(MartConfig::class)->searchMaxPerIpPerMinute;
+    }
+
     private function answerJson(string $endpoint, callable $answer): ResponseInterface
     {
         try {

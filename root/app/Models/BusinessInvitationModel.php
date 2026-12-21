@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\ActivityLog;
+use App\Libraries\EmailMatch;
 use App\Libraries\Notifier;
 use CodeIgniter\Model;
 use RuntimeException;
@@ -149,7 +150,7 @@ class BusinessInvitationModel extends Model
             $account = $this->db->table('auth_master a')
                 ->select('a.id AS auth_id, a.full_name, c.id AS client_id')
                 ->join('client_master c', 'c.auth_id = a.id')
-                ->where('LOWER(a.email_address) = ' . $this->db->escape($invitation['email_address']), null, false)
+                ->where(EmailMatch::condition($this->db, 'a.email_address', $invitation['email_address']), null, false)
                 ->where('a.account_type', AuthMasterModel::TYPE_CLIENT)
                 ->get()
                 ->getRowArray();

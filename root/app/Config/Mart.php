@@ -20,6 +20,12 @@ class Mart extends BaseConfig
     /** Seconds a business_slug => business id lookup stays in the cache */
     public int $slugTtl = 600;
 
+    /** Seconds a page of the marketplace search (/mart/search) is cached; any change to a business's mart pages clears it sooner */
+    public int $searchCacheTtl = 120;
+
+    /** The most searches (/mart/search) an address may make in a minute; more get 429 */
+    public int $searchMaxPerIpPerMinute = 30;
+
     /** Artifacts a page of /mart/artifacts has when the request does not say */
     public int $defaultPerPage = 12;
 

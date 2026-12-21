@@ -10,6 +10,7 @@ return [
     'artifactNotFound' => 'その商品またはサービスは存在しません。',
     'categoryNotFound' => 'そのカテゴリーは存在しません。',
     'loadFailed'       => 'ページを読み込めませんでした。もう一度お試しください。',
+    'searchThrottled'  => '検索の回数が多すぎます。1分ほど待ってからもう一度お試しください。',
     'invalidQuery'     => '一部のフィルターが無効です。',
     'invalidIds'       => 'idsはカンマ区切りの公開IDである必要があります。',
     'tooManyIds'       => '一度に指定できる公開IDは最大{0}個です。',

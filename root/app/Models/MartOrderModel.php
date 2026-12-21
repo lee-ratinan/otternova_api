@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\ActivityLog;
+use App\Libraries\EmailMatch;
 use App\Libraries\Money;
 use App\Libraries\Notifier;
 use App\Libraries\OrderNumber;
@@ -413,7 +414,7 @@ class MartOrderModel extends Model
         $zone       = OrderNumber::timezoneOf($this->db, $business);
         $rows = $this->db->table($this->table)
             ->select('order_number, created_at, currency_code, total_amount, order_status, financial_status, cancelled_at')
-            ->where('business_id', $businessId)->where('LOWER(email_address)', $email)
+            ->where('business_id', $businessId)->where(EmailMatch::condition($this->db, 'email_address', $email), null, false)
             ->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->get($limit)->getResultArray();
 
         return array_map(static fn (array $row): array => [
@@ -431,7 +432,7 @@ class MartOrderModel extends Model
     /** Whether the business has an order placed with the email address */
     public function hasOrdersOf(int $businessId, string $email): bool
     {
-        return $this->db->table($this->table)->where('business_id', $businessId)->where('LOWER(email_address)', $email)->countAllResults() > 0;
+        return $this->db->table($this->table)->where('business_id', $businessId)->where(EmailMatch::condition($this->db, 'email_address', $email), null, false)->countAllResults() > 0;
     }
 
     /** order()'s answer for the order_master row */
