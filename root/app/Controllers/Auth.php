@@ -540,7 +540,7 @@ class Auth extends BaseController
 
         $expiry = gmdate('Y-m-d', time() + config(AuthConfig::class)->passwordLifetimeDays * DAY);
         try {
-            $accounts->changePassword((int) $account['id'], password_hash($newPassword, PASSWORD_DEFAULT), $expiry);
+            $accounts->changePassword((int) $account['id'], password_hash($newPassword, PASSWORD_DEFAULT), $expiry, (string) service('authContext')->claims()->jti);
         } catch (Throwable $e) {
             log_message('error', 'change-password: {message}', ['message' => $e->getMessage()]);
 

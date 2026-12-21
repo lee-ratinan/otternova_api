@@ -13,7 +13,8 @@ use UnexpectedValueException;
 
 /**
  * Lets a request through only with a valid "Authorization: Bearer <jwt>": signature, exp and nbf check out,
- * the jti has not been signed out, and the account still exists and is active.
+ * the jti has not been signed out, the account still exists and is active, and the token was issued after the
+ * account's last password change (except the one session that changed its own password).
  * With arguments, it also limits the account type: 'jwt:S' lets only staff through, 'jwt:C' only clients.
  * The controller reads the account from service('authContext').
  */
@@ -52,6 +53,13 @@ class JwtAuth implements FilterInterface
         if ($account['account_status'] !== AuthAccountModel::STATUS_ACTIVE) {
             return ApiResponse::error(lang('Auth.accountNotActive'), 403);
         }
+
+        // a password reset or change signs out every session from before it: a stolen token stops working with it
+        $changedAt = $account['password_changed_at'] ?? null;
+        if ($changedAt !== null && (int) ($claims->iat ?? 0) < (int) $changedAt && (string) $claims->jti !== $account['password_changed_jti']) {
+            return ApiResponse::error(lang('Auth.sessionExpired'), 401);
+        }
+        unset($account['password_changed_at'], $account['password_changed_jti']);
 
         service('authContext')->set($claims, $account);
 

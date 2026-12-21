@@ -116,6 +116,8 @@ class AuthPasswordResetModel extends Model
                 $new['account_status'] = AuthMasterModel::STATUS_ACTIVE;
             }
             $this->db->table('auth_master')->where('id', $authId)->update($new);
+            // every token issued before now stops working: a reset after a break-in signs the thief out
+            $this->db->table('auth_master')->where('id', $authId)->update(['password_changed_at' => time(), 'password_changed_jti' => null]);
             // password_hash shows only as changed, never its value
             $log->updated($authId, 'Reset forgotten password', 'auth_master', $authId, $old ?? [], $new);
 

@@ -512,15 +512,17 @@ class AuthAccountModel extends AuthMasterModel
      * @param int    $id             auth_master.id, also the actor
      * @param string $passwordHash
      * @param string $passwordExpiry Y-m-d
+     * @param string $keepJti        The jti of the session making the change: it stays signed in, every older one is signed out
      * @return void
      * @throws Throwable When a write fails; nothing is written then
      */
-    public function changePassword(int $id, string $passwordHash, string $passwordExpiry): void
+    public function changePassword(int $id, string $passwordHash, string $passwordExpiry, string $keepJti): void
     {
         $log = new ActivityLog();
-        $this->inTransaction(function () use ($id, $passwordHash, $passwordExpiry, $log) {
+        $this->inTransaction(function () use ($id, $passwordHash, $passwordExpiry, $keepJti, $log) {
             $old = $this->db->table($this->table)->select('password_hash, password_expiry')->where('id', $id)->get()->getRowArray();
             $new = ['password_hash' => $passwordHash, 'password_expiry' => $passwordExpiry];
+            $this->db->table($this->table)->where('id', $id)->update(['password_changed_at' => time(), 'password_changed_jti' => $keepJti]);
             $this->db->table($this->table)->where('id', $id)->update($new);
             // password_hash shows only as changed, never its value
             $log->updated($id, 'Changed own password', $this->table, $id, $old ?? [], $new);
@@ -566,7 +568,7 @@ class AuthAccountModel extends AuthMasterModel
      */
     public function findForSessionByUid(string $uid, string $accountType): ?array
     {
-        return $this->findAccount('uid', $uid, $accountType);
+        return $this->findAccount('uid', $uid, $accountType, extraFields: ['password_changed_at', 'password_changed_jti']);
     }
 
     /**
@@ -609,9 +611,10 @@ class AuthAccountModel extends AuthMasterModel
      * @param int|string $value
      * @param string     $accountType
      * @param bool       $withPassword
+     * @param string[]   $extraFields  More auth_master columns to select, kept out of toUserPayload()
      * @return array|null
      */
-    private function findAccount(string $column, int|string $value, string $accountType, bool $withPassword = false): ?array
+    private function findAccount(string $column, int|string $value, string $accountType, bool $withPassword = false, array $extraFields = []): ?array
     {
         $profile = self::PROFILES[$accountType] ?? null;
         if ($profile === null) {
@@ -621,6 +624,9 @@ class AuthAccountModel extends AuthMasterModel
         $select = array_map(static fn ($field) => 'auth_master.' . $field, self::ACCOUNT_FIELDS);
         if ($withPassword) {
             $select[] = 'auth_master.password_hash';
+        }
+        foreach ($extraFields as $field) {
+            $select[] = 'auth_master.' . $field;
         }
         foreach ($profile['fields'] as $field) {
             $select[] = $profile['table'] . '.' . $field;

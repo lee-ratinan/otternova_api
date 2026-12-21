@@ -143,6 +143,8 @@ class AuthPasswordChangeModel extends Model
             $old    = $this->db->table('auth_master')->select('password_hash, password_expiry')->where('id', $authId)->get()->getRowArray();
             $new    = ['password_hash' => $passwordHash, 'password_expiry' => $passwordExpiry];
             $this->db->table('auth_master')->where('id', $authId)->update($new);
+            // every token issued before now stops working: a reset after a break-in signs the thief out
+            $this->db->table('auth_master')->where('id', $authId)->update(['password_changed_at' => time(), 'password_changed_jti' => null]);
             // password_hash shows only as changed, never its value
             $log->updated($authId, 'Changed expired password on sign-in', 'auth_master', $authId, $old ?? [], $new);
 
