@@ -162,7 +162,9 @@ class ClientExperienceDashboard
     {
         $recent  = $this->daysAgo(self::RECENT_DAYS);
         $reasons = [];
-        $rows    = $this->db->table('order_master')->select('cancel_reason')->where('cancelled_at >=', $recent)->get()->getResultArray();
+        // newest first: of the ways the same reason was written, the latest is the one shown
+        $rows    = $this->db->table('order_master')->select('cancel_reason')->where('cancelled_at >=', $recent)
+            ->orderBy('cancelled_at', 'DESC')->orderBy('id', 'DESC')->get()->getResultArray();
         foreach ($rows as $row) {
             $text = trim((string) preg_replace('/\s+/u', ' ', (string) $row['cancel_reason']));
             if ($text === '') {
@@ -215,10 +217,8 @@ class ClientExperienceDashboard
         if ($ids === []) {
             return ['new' => 0, 'without_website' => 0, 'without_store' => 0, 'without_payment_method' => 0];
         }
-        $having = fn (string $table, array $where = []): int => count(array_unique(array_column(
-            $this->db->table($table)->select('business_id')->whereIn('business_id', $ids)->where($where)->get()->getResultArray(),
-            'business_id'
-        )));
+        $having = fn (string $table, array $where = []): int => (int) ($this->db->table($table)->select('COUNT(DISTINCT business_id) AS businesses', false)
+            ->whereIn('business_id', $ids)->where($where)->get()->getRowArray()['businesses'] ?? 0);
 
         return [
             'new'                    => count($ids),
