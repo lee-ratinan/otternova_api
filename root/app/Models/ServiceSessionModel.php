@@ -609,7 +609,12 @@ class ServiceSessionModel extends Model
                 ->join(self::SLOTS . ' sb', 'sb.id = b.slot_id')
                 ->join($this->table . ' o', 'o.id = sb.session_id')
                 ->where('sa.session_id', $sessionId)->where('sb.session_id !=', $sessionId);
-            foreach ($join($builder)->get()->getResultArray() as $row) {
+            // On MySQL a plain SELECT reads the transaction's snapshot, taken before lockHeld() waited, so it would
+            // miss a hold another transaction committed meanwhile; a locking read sees the latest committed rows
+            $rows = $this->db->DBDriver === 'MySQLi'
+                ? $this->db->query($join($builder)->getCompiledSelect() . ' FOR SHARE')->getResultArray()
+                : $join($builder)->get()->getResultArray();
+            foreach ($rows as $row) {
                 $key          = 'slots.' . ($slotIndex[(int) $row['slot_id']] ?? 0) . '.' . $field;
                 $errors[$key] = lang('ServiceSession.heldElsewhere', [$row['held_name'], $row['other_name']]);
             }
