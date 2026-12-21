@@ -198,26 +198,33 @@ class AuthAccountModel extends AuthMasterModel
         'national_id_type', 'national_id_number'];
 
     /**
-     * account_status => the statuses the owners of a business may move it to: only letting a suspended or blocked
-     * account back in. They never take an account out: it is the person's in every business they work at, so an owner
-     * who wants them out of theirs terminates their business_client_link instead. Pending accounts (not activated
-     * yet) are not theirs to change either.
+     * account_status => the statuses the owners of a business may move it to: only letting a suspended account back
+     * in. They never take an account out: it is the person's in every business they work at, so an owner who wants
+     * them out of theirs terminates their business_client_link instead. A blocked account was blocked by OtterNova
+     * staff, so only staff unblock it; pending accounts (not activated yet) are not theirs to change either.
      */
     public const OWNER_STATUS_CHANGES = [
         self::STATUS_SUSPENDED => [self::STATUS_ACTIVE],
-        self::STATUS_BLOCKED   => [self::STATUS_ACTIVE],
     ];
 
     /**
+     * What the owners of a business see of the account of someone whose link to it is terminated: who they were, and
+     * nothing private. Their account and profile are no longer the business's to see or change.
+     */
+    public const OWNER_VIEW_TERMINATED = ['uid', 'email_address', 'full_name', 'avatar_path', 'account_type'];
+
+    /**
      * Everyone ever linked to a business, active or terminated, for its owners' list of employees: the account and
-     * the link, by name. Only public keys go out (uid).
+     * the link, by name. Only public keys go out (uid). telephone_number is null for a terminated link: it is no
+     * longer the business's to see.
      * @param int $businessId
      * @return list<array{uid: string, email_address: string, telephone_number: string|null, full_name: string, account_status: string, client_role: string, client_status: string, start_date: string, termination_date: string|null}>
      */
     public function employeesOf(int $businessId): array
     {
         return $this->db->table('business_client_link l')
-            ->select('a.uid, a.email_address, a.telephone_number, a.full_name, a.account_status, l.client_role, l.client_status, l.start_date, l.termination_date')
+            ->select('a.uid, a.email_address, a.full_name, a.account_status, l.client_role, l.client_status, l.start_date, l.termination_date')
+            ->select('CASE WHEN l.client_status = ' . $this->db->escape(BusinessClientLinkModel::STATUS_ACTIVE) . ' THEN a.telephone_number END AS telephone_number', false)
             ->join('client_master c', 'c.id = l.client_id')
             ->join($this->table . ' a', 'a.id = c.auth_id')
             ->where('l.business_id', $businessId)

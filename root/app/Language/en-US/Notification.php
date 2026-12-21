@@ -125,6 +125,9 @@ return [
     // order.payment_failed with no reason recorded
     'no_reason' => 'no reason given',
 
+    // the reason of an order cancelled by orders:expire-unpaid
+    'unpaid_expired' => 'not paid in time',
+
     // a person's role in a business, for invitation.accepted
     'client_role' => [
         'O' => 'an owner',

@@ -9,9 +9,11 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Model for the business_invitation table: an owner's invitation to someone with no account yet to work at their
- * business. Signing up with the invited email address, through the emailed link, links the new account to the
- * business with the invitation's role and owner's notes (accept()). The token in the link is not stored, only its hash.
+ * Model for the business_invitation table: an owner's invitation to someone to work at their business, or to come
+ * back to it. Someone with no account yet accepts by signing up with the invited email address through the emailed
+ * link; someone with a client account accepts on the page that link opens. Either way only then is the account linked
+ * to the business, with the invitation's role and owner's notes (accept()), so no one is ever linked without saying
+ * yes. The token in the link is not stored, only its hash.
  * One open invitation per business and email address; email addresses are kept lower-cased.
  */
 class BusinessInvitationModel extends Model

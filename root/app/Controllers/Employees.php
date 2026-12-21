@@ -26,6 +26,9 @@ use Throwable;
  * the Client app's, behind the jwt:C filter (clients only), and only for the active owners of the business
  * (business_client_link.client_role O). A business comes in by its business_slug, a person by their auth_master.uid.
  * The owners see and change only what AuthAccountModel::OWNER_* allows; see AccountForm::forBusinessOwnerEdit().
+ * No one joins a business, or rejoins it, without saying yes: add() and rehire() email them an invitation, and they
+ * are linked only once they accept it (BusinessInvitationModel::accept()). Once their link is terminated, their
+ * account and profile are no longer the owners' to see or change.
  */
 class Employees extends BaseController
 {
@@ -81,11 +84,12 @@ class Employees extends BaseController
 
     /**
      * POST /client/employee { business_slug, uid }
-     * The account of someone linked to that business (active or terminated): "account" (OWNER_VIEW_ACCOUNT),
-     * "profile" (OWNER_EDIT_PROFILE, {} when there is none), "link" (client_role, client_status, start_date,
+     * The account of someone linked to that business: "account" (OWNER_VIEW_ACCOUNT; OWNER_VIEW_TERMINATED once their
+     * link is terminated), "profile" (OWNER_EDIT_PROFILE, {} when there is none or the link is terminated), "link"
+     * (client_role, client_status, start_date,
      * termination_date, owner_notes), "can_leave" (their own link, and another active owner can take over),
      * "rehire" (for a terminated link: {plan_code, max_employees, can_add}, else null), "status_options" (the account_status values the owner may save: the current one and those
-     * of OWNER_STATUS_CHANGES; only the current one for their own account) and "is_self"
+     * of OWNER_STATUS_CHANGES; only the current one for their own account; none for a terminated link) and "is_self"
      * @return ResponseInterface
      */
     public function show(): ResponseInterface
@@ -97,12 +101,13 @@ class Employees extends BaseController
         }
         $account = $record['account'];
         $isSelf  = $account['uid'] === $this->callerUid();
-        $profile = array_intersect_key($record['profile'] ?? [], array_flip(AuthAccountModel::OWNER_EDIT_PROFILE));
+        $active  = $link['client_status'] === BusinessClientLinkModel::STATUS_ACTIVE;
+        $profile = $active ? array_intersect_key($record['profile'] ?? [], array_flip(AuthAccountModel::OWNER_EDIT_PROFILE)) : [];
         try {
             $links  = model(BusinessClientLinkModel::class);
             // an owner may leave once another active owner can take over
             $canLeave = $isSelf && $links->activeCount((int) $link['business_id'], BusinessClientLinkModel::ROLE_OWNER) > 1;
-            $rehire   = $link['client_status'] === BusinessClientLinkModel::STATUS_TERMINATED ? $this->employeeCap((int) $link['business_id']) : null;
+            $rehire   = $active ? null : $this->employeeCap((int) $link['business_id']);
         } catch (Throwable $e) {
             log_message('error', $endpoint . ': {message}', ['message' => $e->getMessage()]);
 
@@ -110,10 +115,10 @@ class Employees extends BaseController
         }
 
         return ApiResponse::success([
-            'account'        => array_intersect_key($account, array_flip(AuthAccountModel::OWNER_VIEW_ACCOUNT)),
+            'account'        => array_intersect_key($account, array_flip($active ? AuthAccountModel::OWNER_VIEW_ACCOUNT : AuthAccountModel::OWNER_VIEW_TERMINATED)),
             'profile'        => $profile ?: new stdClass(),
             'link'           => array_intersect_key($link, array_flip(['client_role', 'client_status', 'start_date', 'termination_date', 'owner_notes'])),
-            'status_options' => [$account['account_status'], ...($isSelf ? [] : AuthAccountModel::OWNER_STATUS_CHANGES[$account['account_status']] ?? [])],
+            'status_options' => $active ? [$account['account_status'], ...($isSelf ? [] : AuthAccountModel::OWNER_STATUS_CHANGES[$account['account_status']] ?? [])] : [],
             'is_self'        => $isSelf,
             'can_leave'      => $canLeave,
             // for a terminated link: whether the plan's cap leaves room to rehire them, and the cap
@@ -127,6 +132,8 @@ class Employees extends BaseController
      * else is ignored; a field left out keeps its value. See AccountForm::forBusinessOwnerEdit() for the checks.
      * link.client_role is their role in the business: anyone's but the caller's own, while they work there.
      * link.owner_notes is the business's own notes about them (business_client_link); empty clears them.
+     * Once their link is terminated, only link.owner_notes is written: their account and profile are no longer the
+     * business's, and "account" and "profile" are ignored.
      * @return ResponseInterface
      */
     public function edit(): ResponseInterface
@@ -136,6 +143,7 @@ class Employees extends BaseController
         if ($error !== null) {
             return $error;
         }
+        $active    = $link['client_status'] === BusinessClientLinkModel::STATUS_ACTIVE;
         $accountIn = is_array($input['account'] ?? null) ? $input['account'] : [];
         $profileIn = is_array($input['profile'] ?? null) ? $input['profile'] : [];
         $linkIn    = is_array($input['link'] ?? null) ? $input['link'] : [];
@@ -143,7 +151,9 @@ class Employees extends BaseController
         [$role, $roleError]   = $this->newRole($linkIn, $link, $record['account']['uid'] === $this->callerUid());
 
         try {
-            $result = (new AccountForm())->forBusinessOwnerEdit($record, $accountIn, $profileIn, $this->callerUid());
+            $result = $active
+                ? (new AccountForm())->forBusinessOwnerEdit($record, $accountIn, $profileIn, $this->callerUid())
+                : ['account' => [], 'profile' => [], 'errors' => []];
             $errors = $result['errors'] + ($roleError === null ? [] : ['link.client_role' => $roleError])
                 + ($notesError === null ? [] : ['link.owner_notes' => $notesError]);
             if ($errors !== []) {
@@ -151,12 +161,14 @@ class Employees extends BaseController
             }
             $links = model(BusinessClientLinkModel::class);
             // all in one transaction
-            $links->saveOwnerNotes($link, $notes, $this->actorId(), function () use ($links, $link, $role, $record, $result) {
+            $links->saveOwnerNotes($link, $notes, $this->actorId(), function () use ($links, $link, $role, $record, $result, $active) {
                 // the caller is another active owner, so this is refused only if they lost that role meanwhile
                 if ($role !== $link['client_role'] && ! $links->changeRole($link, $role, $this->actorId())) {
                     throw new RuntimeException('The role change would leave the business without an active owner');
                 }
-                model(AuthAccountModel::class)->updateWithProfile($record, $result['account'], $result['profile'], $this->actorId());
+                if ($active) {
+                    model(AuthAccountModel::class)->updateWithProfile($record, $result['account'], $result['profile'], $this->actorId());
+                }
             });
         } catch (Throwable $e) {
             log_message('error', $endpoint . ': {message}', ['message' => $e->getMessage()]);
@@ -216,9 +228,10 @@ class Employees extends BaseController
 
     /**
      * POST /client/employee/rehire { business_slug, uid }
-     * Takes someone whose employment in that business ended back: their business_client_link becomes A again with no
-     * termination_date; role, start_date and owner_notes stay as they were. Refused with 409 when they are active
-     * already, or the business has as many active people as its plan allows (Config\PlanLimits::EMPLOYEES).
+     * Asks someone whose employment in that business ended to come back: emails them an invitation with their old
+     * role, and only once they accept it does their business_client_link become A again, starting that day, with no
+     * termination_date and their owner_notes as they were. Until then nothing changes, and the invitation holds a
+     * seat of the plan's cap. Refused with 409 when they are active already, or the cap is reached.
      * @return ResponseInterface
      */
     public function rehire(): ResponseInterface
@@ -232,18 +245,19 @@ class Employees extends BaseController
             return ApiResponse::error(lang('Employee.alreadyActive'), 409);
         }
 
+        $account = $record['account'];
         try {
-            $cap = $this->employeeCap((int) $link['business_id']);
-            if (! model(BusinessClientLinkModel::class)->rehire($link, $cap['max_employees'], $this->actorId())) {
-                return ApiResponse::error(lang('Employee.limitReached', [$cap['max_employees'], ucfirst($cap['plan_code'])]), 409);
-            }
+            $refused = $this->sendInvitation((int) $link['business_id'], (string) $account['email_address'], $link['client_role'], null, $account);
         } catch (Throwable $e) {
             log_message('error', $endpoint . ': {message}', ['message' => $e->getMessage()]);
 
             return ApiResponse::error(lang('Employee.saveFailed'), 500);
         }
+        if ($refused !== null) {
+            return $refused;
+        }
 
-        return ApiResponse::success(['uid' => $record['account']['uid']], 200, lang('Employee.rehired'));
+        return ApiResponse::success(['uid' => $account['uid']], 200, lang('Employee.rehireInvited', [$account['full_name']]));
     }
 
     /**
@@ -296,9 +310,11 @@ class Employees extends BaseController
 
     /**
      * POST /client/employee/add { business_slug, email_address, client_role, owner_notes }
-     * Links the client account with that email address to that business: client_role O, M or E, starting today,
-     * with the owner's notes (optional). Refused with 404 when no client account has it (invite them instead), 409 when
-     * they are linked already (active, or terminated: rehire them instead), or the plan's cap is reached.
+     * Invites the client account with that email address to that business: emails them a link to accept, and only once
+     * they do are they linked, with client_role O, M or E, starting that day, with the owner's notes (optional). Until
+     * then the owners see nothing of their account; the invitation is listed with the others and holds a seat of the
+     * plan's cap. Inviting them again replaces it. Refused with 404 when no client account has it (invite them
+     * instead), 409 when they are linked already (active, or terminated: rehire them instead), or the cap is reached.
      * @return ResponseInterface
      */
     public function add(): ResponseInterface
@@ -320,18 +336,17 @@ class Employees extends BaseController
             if ($link !== null) {
                 return ApiResponse::error(lang($link['client_status'] === BusinessClientLinkModel::STATUS_ACTIVE ? 'Employee.alreadyActive' : 'Employee.useRehire'), 409);
             }
-            $cap = $this->employeeCap((int) $business['id']);
-            if (! $cap['can_add']) {
-                return ApiResponse::error(lang('Employee.limitReachedAdd', [$cap['max_employees'], ucfirst($cap['plan_code'])]), 409);
-            }
-            model(BusinessClientLinkModel::class)->link((int) $business['id'], (int) $account['client_id'], $role, gmdate('Y-m-d'), $this->actorId(), $notes);
+            $refused = $this->sendInvitation((int) $business['id'], $email, $role, $notes, $account);
         } catch (Throwable $e) {
             log_message('error', $endpoint . ': {message}', ['message' => $e->getMessage()]);
 
             return ApiResponse::error(lang('Employee.saveFailed'), 500);
         }
+        if ($refused !== null) {
+            return $refused;
+        }
 
-        return ApiResponse::success(['uid' => $account['uid']], 200, lang('Employee.added', [$account['full_name']]));
+        return ApiResponse::success(['email_address' => mb_strtolower($email)], 200, lang('Employee.invited', [$email]));
     }
 
     /**
@@ -354,31 +369,61 @@ class Employees extends BaseController
         if ($errors !== []) {
             return ApiResponse::error(lang('Employee.invalidFields'), 422, $errors);
         }
-        $ttl = config(AuthConfig::class)->invitationTtl;
         try {
             if ($this->accountByEmail($email) !== null) {
                 return ApiResponse::error(lang('Employee.accountExists'), 409);
             }
-            $cap   = $this->employeeCap((int) $business['id']);
-            $token = model(BusinessInvitationModel::class)->invite((int) $business['id'], $email, $role, $notes, time() + $ttl, $cap['max_employees'], $this->actorId());
-            if ($token === null) {
-                return ApiResponse::error(lang('Employee.limitReachedAdd', [$cap['max_employees'], ucfirst($cap['plan_code'])]), 409);
-            }
-            $name = model(BusinessMasterModel::class)->select('business_name')->find((int) $business['id'])['business_name'];
+            $refused = $this->sendInvitation((int) $business['id'], $email, $role, $notes, null);
         } catch (Throwable $e) {
             log_message('error', $endpoint . ': {message}', ['message' => $e->getMessage()]);
 
             return ApiResponse::error(lang('Employee.saveFailed'), 500);
         }
-        service('emailService')->send(EmailService::TYPE_BUSINESS_INVITATION, $email, [
+        if ($refused !== null) {
+            return $refused;
+        }
+
+        return ApiResponse::success(['email_address' => mb_strtolower($email)], 200, lang('Employee.invited', [$email]));
+    }
+
+    /**
+     * Invite an email address to a business (BusinessInvitationModel::invite()) and email them the link: to the
+     * create-account page for someone with no account, to the accept-invitation page for someone with a client
+     * account, who is linked only once they accept there (Auth::acceptClientInvitation())
+     * @param int         $businessId
+     * @param string      $email
+     * @param string      $role    BusinessClientLinkModel::ROLE_*
+     * @param string|null $notes   owner_notes; null keeps a terminated link's own
+     * @param array|null  $account Their auth_master row (id, full_name, account_type); null for no account
+     * @return ResponseInterface|null The 409 when the plan's cap is reached; null once sent
+     * @throws Throwable
+     */
+    private function sendInvitation(int $businessId, string $email, string $role, ?string $notes, ?array $account): ?ResponseInterface
+    {
+        $ttl   = config(AuthConfig::class)->invitationTtl;
+        $cap   = $this->employeeCap($businessId);
+        $token = model(BusinessInvitationModel::class)->invite($businessId, $email, $role, $notes, time() + $ttl, $cap['max_employees'], $this->actorId());
+        if ($token === null) {
+            return ApiResponse::error(lang('Employee.limitReachedAdd', [$cap['max_employees'], ucfirst($cap['plan_code'])]), 409);
+        }
+        $name = model(BusinessMasterModel::class)->select('business_name')->find($businessId)['business_name'];
+        $base = rtrim((string) env('LINK_CLIENT', ''), '/');
+        $data = [
             'inviter'       => (string) service('authContext')->account()['full_name'],
             'business_name' => $name,
             'role'          => lang('BusinessClientLink.enum.client_role.' . $role),
-            'link'          => rtrim((string) env('LINK_CLIENT', ''), '/') . '/create-account?invitation=' . $token,
             'days'          => intdiv($ttl, DAY),
-        ]);
+        ];
+        if ($account === null) {
+            service('emailService')->send(EmailService::TYPE_BUSINESS_INVITATION, $email,
+                $data + ['link' => $base . '/create-account?invitation=' . $token]);
+        } else {
+            $language = model(AuthAccountModel::class)->preferredLanguage((int) $account['id'], (string) $account['account_type']);
+            service('emailService')->send(EmailService::TYPE_BUSINESS_INVITATION_EXISTING, $email,
+                $data + ['full_name' => (string) $account['full_name'], 'link' => $base . '/accept-invitation?invitation=' . $token], $language);
+        }
 
-        return ApiResponse::success(['email_address' => mb_strtolower($email)], 200, lang('Employee.invited', [$email]));
+        return null;
     }
 
     /**

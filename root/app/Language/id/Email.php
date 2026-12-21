@@ -28,6 +28,10 @@ return [
         'subject' => '{inviter} mengundang Anda ke {business_name} di OtterNova',
         'body'    => "Halo,\n\n{inviter} mengundang Anda untuk bekerja di {business_name} di OtterNova sebagai {role}. Silakan buka tautan ini untuk membuat akun dengan alamat email ini:\n\n{link}\n\nTautan ini berlaku selama {days} hari. Jika Anda tidak mengharapkan ini, abaikan email ini.",
     ],
+    'business_invitation_existing' => [
+        'subject' => '{inviter} mengundang Anda ke {business_name} di OtterNova',
+        'body'    => "Halo {full_name},\n\n{inviter} mengundang Anda untuk bekerja di {business_name} di OtterNova sebagai {role}. Anda hanya bergabung jika menerimanya: silakan buka tautan ini dan pilih Terima.\n\n{link}\n\nSebelum Anda menerima, {business_name} tidak dapat melihat akun Anda. Tautan ini kedaluwarsa dalam {days} hari. Jika Anda tidak ingin bergabung, abaikan email ini.",
+    ],
     'password_reset'     => [
         'subject' => 'Atur ulang kata sandi OtterNova Anda',
         'body'    => "Halo {full_name},\n\nKami menerima permintaan untuk mengatur ulang kata sandi akun OtterNova Anda. Silakan buka tautan ini untuk memilih kata sandi baru:\n\n{link}\n\nTautan ini berlaku selama {minutes} menit dan hanya dapat digunakan sekali. Jika Anda tidak memintanya, abaikan email ini: kata sandi Anda tidak berubah.",

@@ -28,6 +28,10 @@ return [
         'subject' => '{inviter}さんがOtterNovaの{business_name}にあなたを招待しました',
         'body'    => "こんにちは。\n\n{inviter}さんが、OtterNovaの{business_name}で{role}として働くようあなたを招待しました。次のリンクを開いて、このメールアドレスでアカウントを作成してください。\n\n{link}\n\nリンクの有効期限は{days}日です。お心当たりがない場合は、このメールを無視してください。",
     ],
+    'business_invitation_existing' => [
+        'subject' => '{inviter}さんがOtterNovaの{business_name}にあなたを招待しました',
+        'body'    => "{full_name}さん、こんにちは。\n\n{inviter}さんが、OtterNovaの{business_name}で{role}として働くようあなたを招待しました。承諾した場合にのみ参加となります。次のリンクを開いて「承諾」を選んでください。\n\n{link}\n\n承諾するまで、{business_name}はあなたのアカウントを見ることができません。リンクの有効期限は{days}日です。参加しない場合は、このメールを無視してください。",
+    ],
     'password_reset'     => [
         'subject' => 'OtterNovaのパスワードを再設定してください',
         'body'    => "{full_name} 様\n\nOtterNovaアカウントのパスワード再設定のリクエストを受け付けました。次のリンクを開いて、新しいパスワードを設定してください。\n\n{link}\n\nリンクの有効期限は{minutes}分で、1回のみ使用できます。お心当たりがない場合は、このメールを無視してください。パスワードは変更されません。",

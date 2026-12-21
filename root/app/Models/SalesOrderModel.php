@@ -622,6 +622,44 @@ class SalesOrderModel extends Model
     }
 
     /**
+     * Cancel the mart orders paid ahead (Config\Mart::$expiringPaymentMethods) that are still unpaid
+     * $unpaidOrderExpiry seconds after they were placed, with no payment reported, as the business would: products
+     * back in stock, appointments and seats free again (cancel()). The customer is not emailed; the business is
+     * notified. Orders paid in part, or that can no longer be cancelled (cancelBlocker()), are left to the business.
+     * @param string $now UTC "Y-m-d H:i:s"
+     * @return list<int> business_master.id of each order cancelled, once per order
+     */
+    public function expireUnpaidMartOrders(string $now): array
+    {
+        $config  = config(\Config\Mart::class);
+        $placed  = gmdate(self::DB_FORMAT, strtotime($now . ' UTC') - $config->unpaidOrderExpiry);
+        $reason  = lang('Notification.unpaid_expired', [], config('App')->defaultLocale);
+        $reports = $this->db->table(self::PAYMENTS)->select('order_id')->where('reported_at IS NOT NULL', null, false)
+            ->where('transaction_status', self::TXN_PENDING)->getCompiledSelect();
+        $orders  = $this->db->table($this->table)
+            ->where('order_source', 'mart')
+            ->whereIn('payment_method_code', $config->expiringPaymentMethods)
+            ->where('financial_status', self::FINANCIAL_PENDING)
+            ->where('cancelled_at', null)
+            ->where('no_show_at', null)
+            ->where('created_at <=', $placed)
+            ->where('id NOT IN (' . $reports . ')', null, false)
+            ->orderBy('id')->get()->getResultArray();
+
+        $businesses = [];
+        foreach ($orders as $order) {
+            try {
+                $this->cancel($order, $reason, true, null, $now, 'lang:unpaid_expired');
+                $businesses[] = (int) $order['business_id'];
+            } catch (DomainException) {
+                // fulfilled or started since: the business decides
+            }
+        }
+
+        return $businesses;
+    }
+
+    /**
      * Why the order cannot be cancelled now, or null when it can: ended (cancelled or a no-show already), fulfilled
      * (products sent, all or some) or started (a booked service has started: a no-show now)
      * @param array  $order order_master
@@ -666,14 +704,18 @@ class SalesOrderModel extends Model
      * @param array    $order   order_master
      * @param string   $reason  Checked by the caller
      * @param bool     $restock
-     * @param int|null $actorId null for the customer or the system
-     * @param string   $now     UTC "Y-m-d H:i:s"
+     * @param int|null    $actorId      null for the customer or the system
+     * @param string      $now          UTC "Y-m-d H:i:s"
+     * @param string|null $noticeReason The reason as the notifications give it, when not $reason: "lang:<Notification key>"
+     *                                  for one each reader sees in their own language
      * @return array The order_master row as it is now
      * @throws DomainException With cancelBlocker()'s reason; nothing is written then
      */
-    public function cancel(array $order, string $reason, bool $restock, ?int $actorId, string $now): array
+    public function cancel(array $order, string $reason, bool $restock, ?int $actorId, string $now, ?string $noticeReason = null): array
     {
-        return $this->inTransaction(function () use ($order, $reason, $restock, $actorId, $now): array {
+        $noticeReason ??= $reason;
+
+        return $this->inTransaction(function () use ($order, $reason, $restock, $actorId, $now, $noticeReason): array {
             $order = $this->locked((int) $order['id']);
             if (($blocker = $this->cancelBlocker($order, $now)) !== null) {
                 throw new DomainException($blocker);
@@ -737,7 +779,7 @@ class SalesOrderModel extends Model
                 'order_number' => $order['order_number'],
                 'by'           => $actorId === null ? '' : (string) ($this->db->table('auth_master')->select('full_name')->where('id', $actorId)->get()->getRow()->full_name ?? ''),
                 'amount'       => $order['currency_code'] . ' ' . number_format($money['refundable'] / 100, 2),
-                'reason'       => $reason,
+                'reason'       => $noticeReason,
             ];
             (new Notifier())->toBusiness((int) $order['business_id'], [BusinessClientLinkModel::ROLE_OWNER, BusinessClientLinkModel::ROLE_MANAGER],
                 $money['refundable'] > 0 ? Notifier::ORDER_CANCELLED : Notifier::ORDER_CANCELLED_UNPAID, $params,
@@ -751,7 +793,7 @@ class SalesOrderModel extends Model
                     'service'      => $line['artifact_name'],
                     'when'         => self::localTime($line['starts_at'], $store['timezone']),
                     'store'        => $store['name'],
-                    'reason'       => $reason,
+                    'reason'       => $noticeReason,
                 ], '/admin/sales/order/' . $order['public_id'], ['service_session', (int) $line['session_id']], $actorId);
             }
 

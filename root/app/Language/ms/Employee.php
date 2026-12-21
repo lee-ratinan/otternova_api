@@ -13,7 +13,7 @@ return [
     'notesTooLong'     => 'Nota terlalu panjang.',
     'terminated'             => 'Perkhidmatan ditamatkan.',
     'lastOwnerCannotLeave'   => 'Anda satu-satunya pemilik aktif perniagaan ini, jadi anda tidak boleh meninggalkannya sehingga pemilik lain boleh mengambil alih.',
-    'rehired'                => 'Diambil bekerja semula.',
+    'rehireInvited'         => 'Kami telah menghantar e-mel jemputan kepada {0} untuk kembali. Mereka akan diambil bekerja semula setelah menerimanya.',
     'alreadyActive'          => 'Orang ini sudah bekerja di perniagaan ini.',
     'limitReached'           => 'Pelan {1} membenarkan sehingga {0} pekerja aktif, termasuk pemilik. Sila naik taraf pelan anda untuk mengambil mereka bekerja semula.',
     'alreadyTerminated'      => 'Orang ini tidak lagi bekerja di perniagaan ini.',
@@ -28,7 +28,6 @@ return [
     'accountExists'          => 'Alamat e-mel ini sudah mempunyai akaun. Sila tambah mereka.',
     'useRehire'              => 'Orang ini pernah bekerja di perniagaan ini. Sila ambil mereka bekerja semula dari halaman mereka.',
     'limitReachedAdd'        => 'Pelan {1} membenarkan sehingga {0} pekerja aktif, termasuk pemilik dan jemputan yang belum diterima. Sila naik taraf pelan anda untuk menambah lagi.',
-    'added'                  => '{0} kini bekerja di perniagaan ini.',
     'invited'                => 'Kami telah menghantar jemputan melalui e-mel kepada {0}.',
     'managersOnly'     => 'Hanya pemilik perniagaan ini boleh mengurus pekerjanya.',
 ];

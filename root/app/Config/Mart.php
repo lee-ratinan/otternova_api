@@ -68,4 +68,13 @@ class Mart extends BaseConfig
     public int $historyMaxPerBusiness = 3;
     public int $historyMaxPerEmail    = 10;
     public int $historyWindow         = HOUR;
+
+    /**
+     * A mart order paid ahead with one of these method_code values (Config\BusinessPayment::$methods) is cancelled when
+     * it is still unpaid this many seconds after it was placed and no payment was reported, so its stock, slots and
+     * seats come free again (php spark orders:expire-unpaid). Cash and "other" are paid at the shop, so never expire.
+     */
+    public int $unpaidOrderExpiry = DAY;
+    /** @var list<string> */
+    public array $expiringPaymentMethods = ['bank_transfer', 'promptpay'];
 }

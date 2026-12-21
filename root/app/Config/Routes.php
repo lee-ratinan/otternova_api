@@ -26,6 +26,7 @@ $routes->group('v1', static function (RouteCollection $routes) {
     $routes->post('create-client-account', 'Auth::createClientAccount');
     $routes->post('activate-client-account', 'Auth::activateClientAccount');
     $routes->post('client-invitation', 'Auth::clientInvitation');
+    $routes->post('accept-client-invitation', 'Auth::acceptClientInvitation');
 
     // The Terms of Service and Privacy Policy in effect: no sign-in needed; see App\Controllers\Legal
     $routes->match(['GET', 'POST'], 'legal/current', 'Legal::current');

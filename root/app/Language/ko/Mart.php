@@ -26,6 +26,7 @@ return [
     'dateToBeforeFrom'   => '마지막 시작일은 첫 시작일과 같거나 그 이후여야 합니다.',
     'invalidCheckout'    => '결제 요청이 올바르지 않습니다.',
     'orderRefused'       => '현재 상태로는 주문할 수 없습니다.',
+    'tooManyOrders'      => '주문을 너무 많이 하셨습니다. 잠시 후 다시 시도해 주세요.',
     'shopClosed'       => '이 상점은 아직 영업하지 않습니다.',
     'orderNotFound'      => '해당 주문이 없습니다.',
     'paymentReportInvalid' => '이체 참조 번호를 입력하거나 영수증(JPEG, PNG, WebP 또는 PDF)을 첨부해 주세요.',

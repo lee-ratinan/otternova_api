@@ -10,6 +10,7 @@ use App\Models\AiUsageLogModel;
 use App\Libraries\AuthContext;
 use App\Libraries\BusinessMessageGuard;
 use App\Libraries\ContactFormGuard;
+use App\Libraries\MartOrderGuard;
 use App\Libraries\EmailService;
 use App\Libraries\ExchangeRates;
 use App\Libraries\GeoLocator;
@@ -98,6 +99,18 @@ class Services extends BaseService
         }
 
         return new ContactFormGuard(service('cache'), config(ContactForm::class), config(Auth::class)->jwtSecret);
+    }
+
+    /**
+     * The counts per IP address and email address of the public checkout (v1/mart/order)
+     */
+    public static function martOrderGuard(bool $getShared = true): MartOrderGuard
+    {
+        if ($getShared) {
+            return static::getSharedInstance('martOrderGuard');
+        }
+
+        return new MartOrderGuard(service('cache'), config(\Config\MartOrderLimit::class), config(Auth::class)->jwtSecret);
     }
 
     /**

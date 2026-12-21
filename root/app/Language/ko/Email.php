@@ -28,6 +28,10 @@ return [
         'subject' => '{inviter}님이 OtterNova의 {business_name}에 초대했습니다',
         'body'    => "안녕하세요.\n\n{inviter}님이 OtterNova의 {business_name}에서 {role}(으)로 함께 일하도록 초대했습니다. 아래 링크를 열어 이 이메일 주소로 계정을 만들어 주세요.\n\n{link}\n\n이 링크는 {days}일 후에 만료됩니다. 예상하지 못한 초대라면 이 이메일을 무시하셔도 됩니다.",
     ],
+    'business_invitation_existing' => [
+        'subject' => '{inviter}님이 OtterNova의 {business_name}에 당신을 초대했습니다',
+        'body'    => "{full_name}님, 안녕하세요.\n\n{inviter}님이 OtterNova의 {business_name}에서 {role}(으)로 일하도록 당신을 초대했습니다. 수락해야만 참여하게 됩니다. 이 링크를 열고 \"수락\"을 선택해 주세요.\n\n{link}\n\n수락하기 전까지 {business_name}은(는) 당신의 계정을 볼 수 없습니다. 링크는 {days}일 후 만료됩니다. 참여를 원하지 않으시면 이 이메일을 무시하셔도 됩니다.",
+    ],
     'password_reset'     => [
         'subject' => 'OtterNova 비밀번호 재설정',
         'body'    => "{full_name}님, 안녕하세요.\n\nOtterNova 계정의 비밀번호 재설정 요청을 받았습니다. 아래 링크를 열어 새 비밀번호를 정해 주세요.\n\n{link}\n\n이 링크는 {minutes}분 후에 만료되며 한 번만 사용할 수 있습니다. 요청하지 않았다면 이 이메일을 무시하셔도 됩니다. 비밀번호는 그대로 유지됩니다.",

@@ -13,7 +13,7 @@ return [
     'notesTooLong'     => 'Catatan terlalu panjang.',
     'terminated'             => 'Hubungan kerja diakhiri.',
     'lastOwnerCannotLeave'   => 'Anda adalah satu-satunya pemilik aktif bisnis ini, jadi Anda tidak dapat keluar hingga ada pemilik lain yang dapat mengambil alih.',
-    'rehired'                => 'Dipekerjakan kembali.',
+    'rehireInvited'         => 'Kami telah mengirim email undangan kepada {0} untuk kembali. Mereka akan dipekerjakan kembali setelah menerimanya.',
     'alreadyActive'          => 'Orang ini sudah bekerja di bisnis ini.',
     'limitReached'           => 'Paket {1} memungkinkan hingga {0} karyawan aktif, termasuk pemilik. Silakan tingkatkan paket Anda untuk mempekerjakan kembali.',
     'alreadyTerminated'      => 'Orang ini tidak lagi bekerja di bisnis ini.',
@@ -28,7 +28,6 @@ return [
     'accountExists'          => 'Alamat email ini sudah memiliki akun. Silakan tambahkan mereka.',
     'useRehire'              => 'Orang ini pernah bekerja di bisnis ini. Silakan pekerjakan kembali dari halamannya.',
     'limitReachedAdd'        => 'Paket {1} memungkinkan hingga {0} karyawan aktif, termasuk pemilik dan undangan yang belum diterima. Silakan tingkatkan paket Anda untuk menambah lebih banyak.',
-    'added'                  => '{0} kini bekerja di bisnis ini.',
     'invited'                => 'Kami telah mengirimkan undangan melalui email ke {0}.',
     'managersOnly'     => 'Hanya pemilik bisnis ini yang dapat mengelola karyawannya.',
 ];

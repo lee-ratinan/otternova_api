@@ -125,6 +125,9 @@ return [
     // order.payment_failed with no reason recorded
     'no_reason' => '理由の記載なし',
 
+    // the reason of an order cancelled by orders:expire-unpaid
+    'unpaid_expired' => '期限内に支払いがありませんでした',
+
     // a person's role in a business, for invitation.accepted
     'client_role' => [
         'O' => 'オーナー',

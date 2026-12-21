@@ -13,7 +13,7 @@ return [
     'notesTooLong'     => 'The notes are too long.',
     'terminated'             => 'Employment ended.',
     'lastOwnerCannotLeave'   => 'You are the only active owner of this business, so you cannot leave it until another owner can take over.',
-    'rehired'                => 'Rehired.',
+    'rehireInvited'         => 'We have emailed {0} an invitation to come back. They will be rehired once they accept it.',
     'alreadyActive'          => 'This person already works at this business.',
     'limitReached'           => 'The {1} plan allows up to {0} active employees, owners included. Please upgrade your plan to rehire them.',
     'alreadyTerminated'      => 'This person no longer works at this business.',
@@ -28,7 +28,6 @@ return [
     'accountExists'          => 'This email address already has an account. Please add them instead.',
     'useRehire'              => 'This person worked at this business before. Please rehire them from their page instead.',
     'limitReachedAdd'        => 'The {1} plan allows up to {0} active employees, owners and open invitations included. Please upgrade your plan to add more.',
-    'added'                  => '{0} now works at this business.',
     'invited'                => 'We have emailed an invitation to {0}.',
     'managersOnly'     => 'Only the owners of this business can manage its employees.',
 ];

@@ -545,6 +545,7 @@ class Mart extends BaseController
      * business's number of it, what the customer is shown (App\Libraries\OrderNumber).
      * 409 when it cannot be placed as it is: errors by field (lines.<key>, shipping, discount, payment, address.<field>,
      * pickup_point, lines.<key>.participants) and data: {reason, quote}. 422 when the request is not well formed.
+     * 429 when this IP address or email address placed too many orders lately (Config\MartOrderLimit).
      * @return ResponseInterface
      */
     public function placeOrder(): ResponseInterface
@@ -563,6 +564,13 @@ class Mart extends BaseController
                 return ApiResponse::error(lang('Mart.invalidCheckout'), 422, $errors);
             }
 
+            // across all businesses, so one script can neither empty a shop's stock nor fill its calendar
+            $guard = service('martOrderGuard');
+            $ip    = $this->request->getIPAddress();
+            if ($guard->isBlocked($customer['email'], $ip)) {
+                return ApiResponse::error(lang('Mart.tooManyOrders'), 429);
+            }
+
             $orders = model(MartOrderModel::class);
             try {
                 $placed = $orders->place($business, $language, $cart, $choice, $customer, $delivery, self::now());
@@ -570,6 +578,7 @@ class Mart extends BaseController
                 return service('response')->setStatusCode(409)->setJSON(['status' => 'error', 'message' => lang('Mart.orderRefused'),
                     'errors' => $e->errors, 'data' => ['reason' => $e->reason, 'quote' => $e->quote]]);
             }
+            $guard->record($customer['email'], $ip);
             service('martCache')->forget((int) $business['id']);
             OrderMailer::placed($placed['id'], $placed['key']);
 

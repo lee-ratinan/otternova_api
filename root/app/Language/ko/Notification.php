@@ -125,6 +125,9 @@ return [
     // order.payment_failed with no reason recorded
     'no_reason' => '사유 없음',
 
+    // the reason of an order cancelled by orders:expire-unpaid
+    'unpaid_expired' => '기한 내에 결제되지 않음',
+
     // a person's role in a business, for invitation.accepted
     'client_role' => [
         'O' => '소유자',

@@ -78,7 +78,6 @@ class Auth extends BaseController
         if ($account['account_status'] !== AuthAccountModel::STATUS_ACTIVE) {
             return ApiResponse::error(lang('Auth.accountNotActive'), 403);
         }
-        $throttle->clear($email);
 
         // telephone OTP is not supported yet, so T signs in straight away like X
         // with email OTP the expiry is checked after the code, so the password alone does not tell anyone it expired
@@ -322,8 +321,10 @@ class Auth extends BaseController
 
     /**
      * POST /client-invitation { token }, no sign-in needed
-     * What the create-account page shows for a business owner's invitation link: email_address (the one the account
-     * must use), business_name and client_role; 410 when the link is unknown or has expired
+     * What the create-account and accept-invitation pages show for a business owner's invitation link: email_address
+     * (the one the account must use), business_name, client_role and has_account (whether that address has a client
+     * account, which accepts through /accept-client-invitation instead of signing up); 410 when the link is unknown or
+     * has expired. Only whoever has the emailed link learns has_account: the address's own inbox.
      * @return ResponseInterface
      */
     public function clientInvitation(): ResponseInterface
@@ -333,8 +334,43 @@ class Auth extends BaseController
         if ($invitation === null) {
             return ApiResponse::error(lang('Auth.invitationInvalid'), 410);
         }
+        $account = $this->invitedAccount($invitation);
 
-        return ApiResponse::success(array_intersect_key($invitation, array_flip(['email_address', 'business_name', 'client_role'])));
+        return ApiResponse::success(array_intersect_key($invitation, array_flip(['email_address', 'business_name', 'client_role']))
+            + ['has_account' => $account !== null && $account['account_type'] === AuthAccountModel::TYPE_CLIENT]);
+    }
+
+    /**
+     * POST /accept-client-invitation { token }, no sign-in needed
+     * Someone with a client account says yes to a business owner's invitation (see Employees::add() and
+     * Employees::rehire()): the link was emailed to their address, so whoever opens it is them. Their account is
+     * linked to the business with the invitation's role and notes, starting today, and the invitation is used up.
+     * Until this call the owners see nothing of their account. Answers business_name; 410 when the link is unknown or
+     * has expired, 409 when the address has no client account (sign up through the link instead).
+     * @return ResponseInterface
+     */
+    public function acceptClientInvitation(): ResponseInterface
+    {
+        $input       = $this->jsonInput();
+        $invitations = model(BusinessInvitationModel::class);
+        $invitation  = is_string($input['token'] ?? null) ? $invitations->findOpenByToken(trim($input['token'])) : null;
+        if ($invitation === null) {
+            return ApiResponse::error(lang('Auth.invitationInvalid'), 410);
+        }
+        $account = $this->invitedAccount($invitation);
+        if ($account === null || $account['account_type'] !== AuthAccountModel::TYPE_CLIENT) {
+            return ApiResponse::error(lang('Auth.invitationNoAccount'), 409);
+        }
+        try {
+            $invitations->accept($invitation);
+        } catch (Throwable $e) {
+            log_message('error', 'accept-client-invitation ' . $invitation['id'] . ' failed: ' . $e->getMessage());
+
+            return ApiResponse::error(lang('Auth.invitationAcceptFailed'), 500);
+        }
+
+        return ApiResponse::success(['business_name' => $invitation['business_name']], 200,
+            lang('Auth.invitationAccepted', [$invitation['business_name']]));
     }
 
     /**
@@ -633,6 +669,20 @@ class Auth extends BaseController
     }
 
     /**
+     * The account with an invitation's email address, case aside (invitations keep it lower-cased)
+     * @param array $invitation BusinessInvitationModel::findOpenByToken()
+     * @return array|null id and account_type, or null
+     */
+    private function invitedAccount(array $invitation): ?array
+    {
+        $db = db_connect();
+
+        return $db->table('auth_master')->select('id, account_type')
+            ->where('LOWER(email_address) = ' . $db->escape($invitation['email_address']), null, false)
+            ->get()->getRowArray();
+    }
+
+    /**
      * Link an existing client account to the business that invited its email address, when sign-up came with an
      * invitation; a failure is logged, not shown, so the answer stays the same whether the address has an account
      * @param array|null $invitation BusinessInvitationModel::findOpenByToken(); null for none
@@ -759,6 +809,8 @@ class Auth extends BaseController
             }
         }
         $token = service('jwt')->issue($account);
+        // only a full sign-in resets the failure count, so a correct password alone does not reset the code guesses
+        service('loginThrottle')->clear($account['email_address']);
 
         return ApiResponse::success([
             'otp_required'             => false,

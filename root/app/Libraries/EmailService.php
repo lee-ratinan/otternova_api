@@ -20,6 +20,7 @@ class EmailService
     public const TYPE_ACCOUNT_EXISTS     = 'account_exists';
     public const TYPE_PASSWORD_RESET     = 'password_reset';
     public const TYPE_BUSINESS_INVITATION = 'business_invitation';
+    public const TYPE_BUSINESS_INVITATION_EXISTING = 'business_invitation_existing'; // to a client account: accept to join
     public const TYPE_ORDER_CANCELLED      = 'order_cancelled';      // to the customer: an unpaid order was cancelled
     public const TYPE_ORDER_CANCELLED_PAID = 'order_cancelled_paid'; // to the customer: a paid order was cancelled, a refund to come
     public const TYPE_ORDER_RESCHEDULED    = 'order_rescheduled';    // to the customer: a booking moved to another time
@@ -73,6 +74,7 @@ class EmailService
     public function send(string $type, string $to, array $data = [], ?string $locale = null, array $tables = []): bool
     {
         if (! in_array($type, [self::TYPE_LOGIN_OTP, self::TYPE_ACCOUNT_ACTIVATION, self::TYPE_ACCOUNT_EXISTS, self::TYPE_PASSWORD_RESET, self::TYPE_BUSINESS_INVITATION,
+            self::TYPE_BUSINESS_INVITATION_EXISTING,
             self::TYPE_ORDER_CANCELLED, self::TYPE_ORDER_CANCELLED_PAID, self::TYPE_ORDER_RESCHEDULED,
             self::TYPE_ORDER_PLACED, self::TYPE_ORDER_PLACED_PAID, self::TYPE_ORDER_HISTORY_LINK], true)) {
             throw new InvalidArgumentException('Unknown email type: ' . $type);

@@ -407,36 +407,6 @@ class BusinessClientLinkModel extends Model
     }
 
     /**
-     * Take a terminated link back (rehire): client_status A and no termination_date; the role, start_date and notes
-     * stay as they were. Refused when the business's active links and open invitations already fill $maxActive (the
-     * plan's cap; an invitation holds its seat), counted inside the transaction, logged to log_activity in it.
-     * @param array $link      findLink()
-     * @param int   $maxActive Config\PlanLimits::EMPLOYEES of the business's plan
-     * @param int   $actorId   auth_master.id of whoever rehires them
-     * @return bool False when refused by the cap; nothing is written then
-     * @throws InvalidArgumentException When the link is active already
-     * @throws Throwable When a write fails; nothing is written then
-     */
-    public function rehire(array $link, int $maxActive, int $actorId): bool
-    {
-        if ($link['client_status'] !== self::STATUS_TERMINATED) {
-            throw new InvalidArgumentException('The link is active already');
-        }
-        $log = new ActivityLog();
-
-        return $this->inTransaction(function () use ($link, $maxActive, $actorId, $log) {
-            if ($this->activeCount((int) $link['business_id']) + model(BusinessInvitationModel::class)->openCount((int) $link['business_id']) >= $maxActive) {
-                return false;
-            }
-            $changes = ActivityLog::changes($link, ['client_status' => self::STATUS_ACTIVE, 'termination_date' => null]);
-            $this->db->table($this->table)->where('id', $link['id'])->update($changes);
-            $log->updated($actorId, 'Rehired client ' . $link['client_id'] . ' in business ' . $link['business_id'], $this->table, (int) $link['id'], $link, $changes);
-
-            return true;
-        });
-    }
-
-    /**
      * How many active links a business has, its owners included (what Config\PlanLimits::EMPLOYEES caps), or of one role
      * @param int         $businessId
      * @param string|null $role One of the ROLE_ constants; null for every role

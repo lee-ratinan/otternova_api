@@ -125,6 +125,9 @@ return [
     // order.payment_failed with no reason recorded
     'no_reason' => 'tiada sebab diberikan',
 
+    // the reason of an order cancelled by orders:expire-unpaid
+    'unpaid_expired' => 'tidak dibayar dalam tempoh yang ditetapkan',
+
     // a person's role in a business, for invitation.accepted
     'client_role' => [
         'O' => 'pemilik',

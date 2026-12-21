@@ -13,7 +13,7 @@ return [
     'notesTooLong'     => '备注太长。',
     'terminated'             => '雇佣关系已结束。',
     'lastOwnerCannotLeave'   => '您是这家企业唯一的在职业主，因此在其他业主可以接手之前，您不能离开。',
-    'rehired'                => '已重新雇用。',
+    'rehireInvited'         => '我们已通过电邮邀请 {0} 回来工作。对方接受后即会重新雇用。',
     'alreadyActive'          => '此人已在这家企业工作。',
     'limitReached'           => '{1} 方案最多允许 {0} 名在职员工（包括业主）。请升级方案以重新雇用。',
     'alreadyTerminated'      => '此人已不在这家企业工作。',
@@ -28,7 +28,6 @@ return [
     'accountExists'          => '此电邮地址已有账户。请改为直接添加对方。',
     'useRehire'              => '此人曾在这家企业工作。请改为从其页面重新雇用。',
     'limitReachedAdd'        => '{1} 方案最多允许 {0} 名在职员工（包括业主和未接受的邀请）。请升级方案以添加更多。',
-    'added'                  => '{0} 现已在这家企业工作。',
     'invited'                => '我们已通过电邮向 {0} 发送邀请。',
     'managersOnly'     => '只有这家企业的业主才能管理其员工。',
 ];

@@ -28,6 +28,10 @@ return [
         'subject' => '{inviter} invited you to {business_name} on OtterNova',
         'body'    => "Hello,\n\n{inviter} invited you to work at {business_name} on OtterNova as {role}. Please open this link to create your account with this email address:\n\n{link}\n\nThe link expires in {days} days. If you were not expecting this, you can ignore this email.",
     ],
+    'business_invitation_existing' => [
+        'subject' => '{inviter} invited you to {business_name} on OtterNova',
+        'body'    => "Hello {full_name},\n\n{inviter} invited you to work at {business_name} on OtterNova as {role}. You join only if you accept: please open this link and choose Accept.\n\n{link}\n\nUntil you accept, {business_name} cannot see your account. The link expires in {days} days. If you do not want to join, you can ignore this email.",
+    ],
     'password_reset'     => [
         'subject' => 'Reset your OtterNova password',
         'body'    => "Hello {full_name},\n\nWe received a request to reset the password of your OtterNova account. Please open this link to choose a new password:\n\n{link}\n\nThe link expires in {minutes} minutes and can be used once. If you did not ask for this, you can ignore this email: your password stays the same.",

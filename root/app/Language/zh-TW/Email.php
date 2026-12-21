@@ -28,6 +28,10 @@ return [
         'subject' => '{inviter} 邀請您加入 OtterNova 上的 {business_name}',
         'body'    => "您好：\n\n{inviter} 邀請您以 {role} 身分在 OtterNova 上的 {business_name} 工作。請開啟以下連結，使用此電子郵件地址建立帳號：\n\n{link}\n\n此連結將在 {days} 天後過期。如果您沒有預期收到此邀請，可以忽略此郵件。",
     ],
+    'business_invitation_existing' => [
+        'subject' => '{inviter} 邀請您加入 OtterNova 上的 {business_name}',
+        'body'    => "{full_name}，您好：\n\n{inviter} 邀請您以{role}身分在 OtterNova 上的 {business_name} 工作。只有在您接受後才會加入：請開啟此連結並選擇「接受」。\n\n{link}\n\n在您接受之前，{business_name} 無法查看您的帳戶。連結將在 {days} 天後失效。如果您不想加入，可以忽略此郵件。",
+    ],
     'password_reset'     => [
         'subject' => '重設您的 OtterNova 密碼',
         'body'    => "{full_name} 您好：\n\n我們收到了重設您 OtterNova 帳號密碼的請求。請開啟以下連結設定新密碼：\n\n{link}\n\n此連結將在 {minutes} 分鐘後過期，且只能使用一次。如果您沒有提出此請求，可以忽略此郵件：您的密碼不會改變。",
