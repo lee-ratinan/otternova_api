@@ -9,6 +9,7 @@ use CodeIgniter\Config\BaseConfig;
  *
  *     ai.driver = gemini
  *     ai.googleApiKey = <key from Google AI Studio>
+ *     ai.defaultModel = gemini-3.5-flash-lite
  *
  * The driver picks the client behind service('ai'): "fake" answers from fixtures and makes no network call (local
  * copies, the tests, load tests); "gemini" calls the Google AI (Gemini) API. Production refuses "fake" and the tests
@@ -29,8 +30,8 @@ class Ai extends BaseConfig
 
     public string $geminiBaseUrl = 'https://generativelanguage.googleapis.com/v1beta';
 
-    /** The model of a feature not listed in $models */
-    public string $defaultModel = 'gemini-2.5-flash';
+    /** The model of a feature not listed in $models; ai.defaultModel in .env changes it */
+    public string $defaultModel = 'gemini-3.5-flash-lite';
 
     /**
      * Model per feature (AiRequest::$feature => model), for a feature that needs a stronger or cheaper one

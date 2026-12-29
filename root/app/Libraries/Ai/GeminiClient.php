@@ -56,7 +56,7 @@ class GeminiClient implements AiClient
             $data = null;
         }
         if ($status !== 200) {
-            throw self::httpError($status, is_array($data) ? (string) ($data['error']['message'] ?? '') : '');
+            throw self::httpError($status, is_array($data) && is_array($data['error'] ?? null) ? $data['error'] : []);
         }
         if (! is_array($data)) {
             throw new AiException(AiException::BAD_RESPONSE, 'Gemini answered HTTP 200 with no JSON');
@@ -115,9 +115,16 @@ class GeminiClient implements AiClient
         return $body;
     }
 
-    private static function httpError(int $status, string $message): AiException
+    /**
+     * @param array<string, mixed> $error The "error" object of the answer, [] when it has none
+     */
+    private static function httpError(int $status, array $error): AiException
     {
-        $kind = match (true) {
+        $message = (string) ($error['message'] ?? '');
+        // a wrong key is answered with HTTP 400, told from a bad request only by its reason
+        $badKey  = in_array('API_KEY_INVALID', array_column($error['details'] ?? [], 'reason'), true);
+        $kind    = match (true) {
+            $badKey                           => AiException::NOT_CONFIGURED,
             $status === 429                   => AiException::RATE_LIMITED,
             $status === 408, $status === 504  => AiException::TIMEOUT,
             $status === 401, $status === 403  => AiException::NOT_CONFIGURED,

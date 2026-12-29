@@ -29,7 +29,7 @@ class AiException extends RuntimeException
     /** The provider refused the request itself (HTTP 400/404: a bad schema, an unknown model) */
     public const INVALID_REQUEST = 'invalid_request';
 
-    /** No API key, or the provider refused it (HTTP 401/403) */
+    /** No API key, or the provider refused it (HTTP 401/403, or 400 with reason API_KEY_INVALID) */
     public const NOT_CONFIGURED = 'not_configured';
 
     public const KINDS = [self::TIMEOUT, self::RATE_LIMITED, self::UNAVAILABLE, self::BLOCKED, self::BAD_RESPONSE,
