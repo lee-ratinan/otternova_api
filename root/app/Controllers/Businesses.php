@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\ApiResponse;
 use App\Libraries\BookingWindow;
 use App\Libraries\CancelPolicy;
+use App\Libraries\MartAddress;
 use App\Libraries\Money;
 use App\Models\BusinessClientLinkModel;
 use App\Models\BusinessMasterModel;
@@ -419,6 +420,10 @@ class Businesses extends BaseController
                 unset($ruleErrors['business_type_id']);
             }
             $errors += $ruleErrors;
+        }
+        // a business that has had the slug since before it was reserved keeps it
+        if (($stored === null || $business['business_slug'] !== $stored['business_slug']) && MartAddress::isReserved((string) $business['business_slug'])) {
+            $errors += ['business_slug' => lang('Business.slugReserved')];
         }
         if ($errors === []) {
             $errors = BusinessMasterModel::chargeErrors($business) + BookingWindow::errors($business) + CancelPolicy::errors($business);

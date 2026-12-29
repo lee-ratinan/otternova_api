@@ -3,6 +3,7 @@ return [
     'invalidRequest'      => 'Permintaan tidak dapat dibaca. Sila muat semula halaman dan cuba lagi.',
     'invalidFields'       => 'Sila betulkan medan yang ditandakan.',
     'nameTaken'           => 'Perniagaan lain di negara ini sudah menggunakan nama ini.',
+    'slugReserved'        => 'Nama URL ini dikhaskan untuk halaman marketplace. Sila pilih yang lain.',
     'unknownLanguage'     => 'Bahasa ini tidak disokong.',
     'invalidTranslation'  => 'Sila masukkan nama sebagai teks.',
     'translationTooLong'  => 'Nama maksimum {0} aksara.',

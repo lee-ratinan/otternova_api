@@ -3,6 +3,7 @@ return [
     'invalidRequest'      => '无法读取请求。请重新加载页面后再试。',
     'invalidFields'       => '请更正标示的字段。',
     'nameTaken'           => '这个国家的另一家企业已使用此名称。',
+    'slugReserved'        => '此网址名称保留给商城页面使用，请选择其他名称。',
     'unknownLanguage'     => '不支持此语言。',
     'invalidTranslation'  => '请以文字输入名称。',
     'translationTooLong'  => '名称最多 {0} 个字符。',
