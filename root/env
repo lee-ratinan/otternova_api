@@ -72,6 +72,16 @@
 # PROXY_IPS = 172.16.0.0/12,192.168.0.0/16
 
 #--------------------------------------------------------------------
+# AI (see app/Config/Ai.php)
+#--------------------------------------------------------------------
+
+# "fake" (canned answers, no network; refused in production) or "gemini" (needs the key)
+# ai.driver = gemini
+# Key from Google AI Studio
+# ai.googleApiKey =
+# ai.defaultModel = gemini-3.5-flash-lite
+
+#--------------------------------------------------------------------
 # SESSION
 #--------------------------------------------------------------------
 
