@@ -3,6 +3,7 @@ return [
     'invalidRequest'      => 'リクエストを読み取れませんでした。ページを再読み込みして、もう一度お試しください。',
     'invalidFields'       => '強調表示された項目を修正してください。',
     'nameTaken'           => 'この国の別のビジネスがすでにこの名前を使用しています。',
+    'slugReserved'        => 'このURL名はマーケットプレイスのページ用に予約されています。別の名前をお選びください。',
     'unknownLanguage'     => 'この言語はサポートされていません。',
     'invalidTranslation'  => '名前をテキストで入力してください。',
     'translationTooLong'  => '名前は{0}文字以内で入力してください。',

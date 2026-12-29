@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\ApiResponse;
 use App\Libraries\EmailService;
+use App\Libraries\MartAddress;
 use App\Libraries\Money;
 use App\Libraries\OrderNumber;
 use App\Models\BusinessPaymentMethodModel;
@@ -378,7 +379,7 @@ class SalesOrders extends BaseController
                 'service'       => $moved['line']['artifact_name'],
                 'from'          => $local($moved['from']),
                 'to'            => $local($moved['to']),
-                'link'          => rtrim((string) env('LINK_MART', ''), '/') . '/' . ($business['business_slug'] ?? '') . '/check-order-status/' . rawurlencode((string) $order['order_number']),
+                'link'          => MartAddress::shop($order['language_code'], $business['business_slug'] ?? '', 'check-order-status/' . rawurlencode((string) $order['order_number'])),
             ], $order['language_code']);
         } catch (Throwable $e) {
             log_message('error', 'Order rescheduled email of {order}: {message}', ['order' => $order['order_number'], 'message' => $e->getMessage()]);
@@ -615,7 +616,7 @@ class SalesOrders extends BaseController
                 'order_number'  => $order['order_number'],
                 'business_name' => $business['business_name'] ?? '',
                 'amount'        => $order['currency_code'] . ' ' . number_format($paid / 100, 2),
-                'link'          => rtrim((string) env('LINK_MART', ''), '/') . '/' . ($business['business_slug'] ?? '') . '/check-order-status/' . rawurlencode((string) $order['order_number']),
+                'link'          => MartAddress::shop($order['language_code'], $business['business_slug'] ?? '', 'check-order-status/' . rawurlencode((string) $order['order_number'])),
             ], $order['language_code']);
         } catch (Throwable $e) {
             log_message('error', 'Order cancelled email of {order}: {message}', ['order' => $order['order_number'], 'message' => $e->getMessage()]);

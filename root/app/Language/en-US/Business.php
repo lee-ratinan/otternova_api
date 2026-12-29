@@ -3,6 +3,7 @@ return [
     'invalidRequest'      => 'The request could not be read. Please reload the page and try again.',
     'invalidFields'       => 'Please correct the highlighted fields.',
     'nameTaken'           => 'Another business in this country already has this name.',
+    'slugReserved'        => 'This URL name is reserved for a page of the marketplace. Please choose another one.',
     'unknownLanguage'     => 'This language is not supported.',
     'invalidTranslation'  => 'Please enter the name as text.',
     'translationTooLong'  => 'The name can be at most {0} characters.',

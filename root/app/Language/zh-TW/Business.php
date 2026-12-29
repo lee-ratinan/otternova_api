@@ -3,6 +3,7 @@ return [
     'invalidRequest'      => '無法讀取請求。請重新載入頁面後再試。',
     'invalidFields'       => '請修正標示的欄位。',
     'nameTaken'           => '這個國家的另一間商家已使用此名稱。',
+    'slugReserved'        => '此網址名稱保留給商城頁面使用，請選擇其他名稱。',
     'unknownLanguage'     => '不支援此語言。',
     'invalidTranslation'  => '請以文字輸入名稱。',
     'translationTooLong'  => '名稱最多 {0} 個字元。',

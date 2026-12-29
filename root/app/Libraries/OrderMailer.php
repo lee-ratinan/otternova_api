@@ -70,8 +70,8 @@ final class OrderMailer
                 'total'         => $money($order['totals']['total']),
                 'method'        => $payment['name'],
                 'how'           => $how === '' ? lang('Email.order_placed.no-instruction', ['business_name' => $row['business_name']], $locale) : $how,
-                'link'          => rtrim((string) env('LINK_MART', ''), '/') . '/' . rawurlencode($row['business_slug']) . '/payment/'
-                    . rawurlencode($row['order_number']) . '?key=' . rawurlencode($key),
+                'link'          => MartAddress::shop($row['language_code'], $row['business_slug'],
+                    'payment/' . rawurlencode($row['order_number']) . '?key=' . rawurlencode($key)),
             ], $row['language_code'], ['items' => $rows]);
         } catch (Throwable $e) {
             log_message('error', 'Order confirmation email of order {id}: {message}', ['id' => $orderId, 'message' => $e->getMessage()]);

@@ -8,6 +8,7 @@ use App\Libraries\EmailService;
 use App\Models\SalesOrderModel;
 use App\Libraries\OrderMailer;
 use App\Libraries\BookingWindow;
+use App\Libraries\MartAddress;
 use App\Libraries\MartCache;
 use App\Models\ArtifactMasterModel;
 use App\Models\BusinessMasterModel;
@@ -804,8 +805,8 @@ class Mart extends BaseController
                     'business_name' => $business['business_name'],
                     'email'         => $email,
                     'minutes'       => $config->historyLinkMinutes,
-                    'link'          => rtrim((string) env('LINK_MART', ''), '/') . '/' . rawurlencode($business['business_slug'])
-                        . '/my-order-history/open?token=' . rawurlencode($token),
+                    'link'          => MartAddress::shop(is_string($lang) ? $lang : null, $business['business_slug'],
+                        'my-order-history/open?token=' . rawurlencode($token)),
                 ], is_string($lang) ? $lang : null);
             });
         });
