@@ -376,8 +376,7 @@ class Accounts extends BaseController
 
     /**
      * POST /staff/org-chart {}
-     * The active staff and who each reports to, for the Admin app's org chart: the Executive Office and Human
-     * Resources only (the department filter on the route)
+     * The active staff and who each reports to, for the Admin app's org chart: open to every staff member
      * @return ResponseInterface
      */
     public function orgChart(): ResponseInterface

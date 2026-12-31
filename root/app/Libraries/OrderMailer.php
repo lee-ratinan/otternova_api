@@ -56,6 +56,8 @@ final class OrderMailer
                 $rows[]  = ['item' => lang('Email.order_placed.shipping-label', [], $locale), 'detail' => null, 'quantity' => null,
                     'amount' => $money($order['totals']['shipping'])];
             }
+            // the plain text has the total in its body
+            $rows[]  = ['item' => lang('Email.order_placed.total-label', [], $locale), 'amount' => $money($order['totals']['total']), 'total' => true];
             $paid    = $row['financial_status'] !== 'pending' && $row['financial_status'] !== 'partially_paid';
             $payment = $order['payment'];
             $how     = $payment['handler_code'] === 'promptpay_qr'
@@ -72,7 +74,7 @@ final class OrderMailer
                 'how'           => $how === '' ? lang('Email.order_placed.no-instruction', ['business_name' => $row['business_name']], $locale) : $how,
                 'link'          => MartAddress::shop($row['language_code'], $row['business_slug'],
                     'payment/' . rawurlencode($row['order_number']) . '?key=' . rawurlencode($key)),
-            ], $row['language_code'], ['items' => $rows]);
+            ], $row['language_code'], ['items' => $rows], (int) $row['business_id']);
         } catch (Throwable $e) {
             log_message('error', 'Order confirmation email of order {id}: {message}', ['id' => $orderId, 'message' => $e->getMessage()]);
 

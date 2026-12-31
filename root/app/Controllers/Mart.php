@@ -800,14 +800,14 @@ class Mart extends BaseController
             $token = model(OrderHistoryAccessModel::class)->createLink($businessId, $email, $now + $config->historyLinkMinutes * MINUTE, $now);
             $lang  = $input['lang'] ?? null;
 
-            return AfterResponse::defer($response, static function () use ($business, $email, $token, $config, $lang): void {
+            return AfterResponse::defer($response, static function () use ($business, $businessId, $email, $token, $config, $lang): void {
                 service('emailService')->send(EmailService::TYPE_ORDER_HISTORY_LINK, $email, [
                     'business_name' => $business['business_name'],
                     'email'         => $email,
                     'minutes'       => $config->historyLinkMinutes,
                     'link'          => MartAddress::shop(is_string($lang) ? $lang : null, $business['business_slug'],
                         'my-order-history/open?token=' . rawurlencode($token)),
-                ], is_string($lang) ? $lang : null);
+                ], is_string($lang) ? $lang : null, [], $businessId);
             });
         });
     }

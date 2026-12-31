@@ -380,7 +380,7 @@ class SalesOrders extends BaseController
                 'from'          => $local($moved['from']),
                 'to'            => $local($moved['to']),
                 'link'          => MartAddress::shop($order['language_code'], $business['business_slug'] ?? '', 'check-order-status/' . rawurlencode((string) $order['order_number'])),
-            ], $order['language_code']);
+            ], $order['language_code'], [], (int) $order['business_id']);
         } catch (Throwable $e) {
             log_message('error', 'Order rescheduled email of {order}: {message}', ['order' => $order['order_number'], 'message' => $e->getMessage()]);
         }
@@ -617,7 +617,7 @@ class SalesOrders extends BaseController
                 'business_name' => $business['business_name'] ?? '',
                 'amount'        => $order['currency_code'] . ' ' . number_format($paid / 100, 2),
                 'link'          => MartAddress::shop($order['language_code'], $business['business_slug'] ?? '', 'check-order-status/' . rawurlencode((string) $order['order_number'])),
-            ], $order['language_code']);
+            ], $order['language_code'], [], (int) $order['business_id']);
         } catch (Throwable $e) {
             log_message('error', 'Order cancelled email of {order}: {message}', ['order' => $order['order_number'], 'message' => $e->getMessage()]);
         }
